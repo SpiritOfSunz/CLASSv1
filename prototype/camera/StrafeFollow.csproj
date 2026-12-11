@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ClientProfile Condition="'$(ClientProfile)' == ''">$(APPDATA)/r2modmanPlus-local/VRising/profiles/CLASSv1 Camera</ClientProfile>
+    <Core>$(ClientProfile)/BepInEx/core</Core>
+    <Interop>$(ClientProfile)/BepInEx/interop</Interop>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Core)/BepInEx.Core.dll;$(Core)/BepInEx.Unity.IL2CPP.dll;$(Core)/MonoMod.RuntimeDetour.dll;$(Core)/Il2CppInterop.Common.dll;$(Core)/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(Interop)/ProjectM*.dll;$(Interop)/Unity.Collections.dll;$(Interop)/Unity.Entities.dll;$(Interop)/Unity.Transforms.dll;$(Interop)/Unity.Mathematics.dll;$(Interop)/Il2Cppmscorlib.dll" Private="false" />
+  </ItemGroup>
+</Project>

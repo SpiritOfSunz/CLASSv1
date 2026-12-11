@@ -1,0 +1,62 @@
+# CLASSv1 for V Rising
+
+Turn your equipped weapon into one of 14 classes. Gather with any weapon in Harvest Mode, then switch to Combat Mode to lock in your class. Each class combines three weapon families and unlocks abilities as the equipped weapon progresses.
+
+**[Download the Windows installer](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.4/CLASSv1-Setup.exe)** · [Release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.4) · [Installation and uninstall guide](installer/README.md)
+
+## Play with friends
+
+Close V Rising, open `CLASSv1-Setup.exe`, and choose a role. The installer detects Steam libraries and downloads and verifies the dependencies for that role. You need internet access for the first installation.
+
+| Where you’re installing | Select | What to do next |
+| --- | --- | --- |
+| Your Windows PC for solo play or hosting friends | **Host & Play** | Launch V Rising through Steam. Create or load a Private Game. For internet invites, leave **LAN Server** unchecked and invite friends after entering the world. |
+| A friend’s Windows PC | **Join Only** | Launch V Rising through Steam and accept the invite or connect to the modded server. |
+| A Windows dedicated server | **Dedicated Server** | Select the folder containing `VRisingServer.exe`, then start the server as usual. Players use the client installer on their own PCs. |
+
+On first launch, open **Bindings → Additional Abilities → Universal Layer**. Assign **Harvest/Combat Mode**, **Secondary**, and the additional weapon skills. The new bindings start empty. Enable RetroCamera action mode for Secondary. You can copy your universal bindings to every class or edit a class profile separately.
+
+The first private connection may time out while BepInEx generates its server files. Let startup finish, then load the same world again. To change roles, repair, or uninstall, close the game and reopen the same installer.
+
+## How combat works
+
+- **Harvest Mode** lets you switch weapons, gather resources, use your primary attack, travel skill, and first spell. Weapon skills, the second spell and the ultimate are disabled.
+- **Combat Mode** locks in the class of the equipped main weapon. You keep its primary attack and native weapon skills, gain a second primary attack and four additional weapon skills, and use a dedicated eight-slot item bar. Resource nodes give no harvest yield from your combat hits or finishing blows.
+- Switching modes has a three-second cooldown. Combat class labels identify players by class and main weapon.
+- The equipped main weapon’s native unlocks govern your class skills. Standard progression unlocks the first skill of each family at Copper and the second at Iron. Secondary is the primary attack of the second weapon in the table.
+- **Javelin** retains its automatic return and dash recast. Classes with Twinblade can also bind **Javelin Recall** to trigger the return early.
+
+## Class roster
+
+Weapon Skills 3 and 4 come from the secondary weapon. Weapon Skills 5 and 6 come from the third weapon.
+
+| Class (main weapon) | Secondary weapon | Third weapon |
+| --- | --- | --- |
+| Blade Dancer (Sword) | Twinblade | Greatsword |
+| Raider (Axes) | Claws | Pistols |
+| Siegebreaker (Mace) | Axes | Greatsword |
+| Harpooner (Spear) | Daggers | Axes |
+| Grave Warden (Reaper) | Slashers | Twinblade |
+| Beastslayer (Greatsword) | Longbow | Spear |
+| Jailer (Whip) | Daggers | Reaper |
+| Assassin (Slashers) | Daggers | Sword |
+| Bloodhound (Claws) | Spear | Sword |
+| Pit Fighter (Twinblade) | Whip | Spear |
+| Arbalist (Crossbow) | Mace | Whip |
+| Marksman (Longbow) | Crossbow | Pistols |
+| Skirmisher (Daggers) | Longbow | Twinblade |
+| Outlaw (Pistols) | Slashers | Whip |
+
+## Playtest status
+
+Version 0.17.4 is a playtest build for friends and trusted servers. The server still includes development commands that can grant test equipment to players. Hosts who want ordinary progression should take that into account. The Windows installer is unsigned.
+
+The installer was tested with a local private world and with a separate Join Only client connecting to a dedicated server over Steam IPv4 on the same PC. An internet invite between two different PCs remains a playtest. Report issues with the install role, class, weapon tier, and what happened. [Issue tracker](https://github.com/SpiritOfSunz/CLASSv1/issues)
+
+## Development and credits
+
+The client handles controls, HUD and weapon presentation. The server enforces class and harvest rules. Shared source defines the roster, loadouts, mode state and cooldown data. [Build instructions](BUILDING.md) · [Class definitions](prototype/shared/ClassRoster.cs)
+
+SpiritOfSunz designed the classes and directed playtests. OpenAI Codex assisted with implementation and testing. Stunlock Studios created V Rising. The installer obtains BepInExPack from the BepInEx team, RetroCamera from zfolmt, VampireCommandFramework from deca, and ServerLaunchFix from Mythic. The credits identify the upstream mods consulted and their licenses. [Project credits and references](prototype/CREDITS.md) · [Dependency versions and checksums](installer/Dependencies.tsv)
+
+CLASSv1’s original work is available under the **PolyForm Noncommercial License 1.0.0**. You can play, modify, and share it for noncommercial purposes under those terms. Third-party software and game assets retain their respective licenses. [License](LICENSE) · [Required notice](NOTICE)

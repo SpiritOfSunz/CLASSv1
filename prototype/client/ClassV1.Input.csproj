@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ClassV1.Input</AssemblyName>
+    <ClientProfile Condition="'$(ClientProfile)' == ''">$(APPDATA)/r2modmanPlus-local/VRising/profiles/CLASSv1 Camera</ClientProfile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../shared/CooldownSnapshot.cs" />
+    <Compile Include="../shared/ClassModeState.cs" />
+    <Compile Include="../shared/ClassRoster.cs" />
+    <Compile Include="../shared/WeaponClasses.cs" />
+    <Compile Include="../shared/PlateId.cs" />
+    <Reference Include="$(ClientProfile)/BepInEx/core/*.dll" Private="false" />
+    <Reference Include="$(ClientProfile)/BepInEx/interop/ProjectM*.dll;$(ClientProfile)/BepInEx/interop/Stunlock*.dll;$(ClientProfile)/BepInEx/interop/Sequencer.dll;$(ClientProfile)/BepInEx/interop/Unity*.dll;$(ClientProfile)/BepInEx/interop/Il2Cpp*.dll" Private="false" />
+  </ItemGroup>
+</Project>

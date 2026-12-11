@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ClassV1.Probe</AssemblyName>
+    <ServerRoot Condition="'$(ServerRoot)' == ''">$(MSBuildProjectDirectory)/.local/server</ServerRoot>
+    <InteropRoot Condition="'$(InteropRoot)' == ''">$(ServerRoot)/BepInEx/interop</InteropRoot>
+    <CommandFrameworkPath Condition="'$(CommandFrameworkPath)' == ''">$(ServerRoot)/BepInEx/plugins/VampireCommandFramework.dll</CommandFrameworkPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ClassProbe.cs" />
+    <Compile Include="CombatInventory.cs" />
+    <Compile Include="ClassPlateCommand.cs" />
+    <Compile Include="shared/PlateId.cs" />
+    <Compile Include="NativeConsumableFeedback.cs" />
+    <Compile Include="WeaponLock.cs" />
+    <Compile Include="shared/ClassRoster.cs" />
+    <Compile Include="shared/WeaponClasses.cs" />
+    <Compile Include="client/ClassSlots.cs" />
+    <Compile Include="HarvestTrial.cs" />
+    <Compile Include="HarvestCastGate.cs" />
+    <Compile Include="HarvestDeathTrace.cs" />
+    <Compile Include="WeaponTierAudit.cs" />
+    <Compile Include="SeparateKey.cs" />
+    <Compile Include="BorrowedPrimary.cs" />
+    <Compile Include="BorrowedWeaponEffects.cs" />
+    <Compile Include="NativePrimarySlot.cs" />
+    <Compile Include="SlasherComparison.cs" />
+    <Compile Include="AmbushControlTrace.cs" />
+    <Compile Include="SweepingStrikeTrace.cs" />
+    <Compile Include="JavelinTrace.cs" />
+    <Compile Include="JavelinRecall.cs" />
+    <Compile Include="JavelinRecastCondition.cs" />
+    <Compile Include="shared/CooldownSnapshot.cs" />
+    <Compile Include="shared/ClassModeState.cs" />
+    <Compile Include="shared/ResourceImpacts.cs" />
+    <Reference Include="$(ServerRoot)/BepInEx/core/*.dll" Private="false" />
+    <Reference Include="$(InteropRoot)/ProjectM*.dll;$(InteropRoot)/Stunlock.Core.dll;$(InteropRoot)/Unity.Entities.dll;$(InteropRoot)/Unity.Collections.dll;$(InteropRoot)/Unity.Mathematics.dll;$(InteropRoot)/UnityEngine.CoreModule.dll;$(InteropRoot)/Il2Cppmscorlib.dll;$(InteropRoot)/Il2CppSystem*.dll" Private="false" />
+    <Reference Include="$(CommandFrameworkPath)" Private="false" />
+    <Reference Include="$(InteropRoot)/Stunlock.Network.dll" Private="false" />
+    <Reference Include="$(InteropRoot)/Unity.Transforms.dll" Private="false" />
+  </ItemGroup>
+</Project>

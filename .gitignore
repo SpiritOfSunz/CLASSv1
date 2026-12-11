@@ -1,0 +1,13 @@
+**/.local/
+**/bin/
+**/obj/
+outputs/
+.vs/
+*.user
+*.log
+*.dll
+*.exe
+*.pdb
+*.zip
+*.save
+*.save.gz

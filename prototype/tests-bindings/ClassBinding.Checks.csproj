@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ClientProfile Condition="'$(ClientProfile)' == ''">$(APPDATA)/r2modmanPlus-local/VRising/profiles/CLASSv1 Camera</ClientProfile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../shared/ClassRoster.cs" />
+    <Compile Include="../shared/CooldownSnapshot.cs;../client/ClassSlots.cs;../client/ClassBindingProfiles.cs;../client/ClassBindingSettings.cs" />
+    <Reference Include="$(ClientProfile)/BepInEx/core/BepInEx.Core.dll;$(ClientProfile)/BepInEx/core/SemanticVersioning.dll" />
+    <Reference Include="$(ClientProfile)/BepInEx/interop/UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../client/ClassSlots.cs" />
+    <Compile Include="../client/ClassBindingProfiles.cs" />
+    <Compile Include="../shared/ClassRoster.cs" />
+    <Compile Include="../shared/PlateId.cs" />
+    <Compile Include="../client/BindingRowOrder.cs" />
+    <Compile Include="../client/ChatInputGate.cs" />
+    <Compile Include="../client/HudCountdown.cs" />
+    <Compile Include="../client/PrimaryHold.cs" />
+    <Compile Include="../client/SlasherAppearance.cs" />
+    <Compile Include="../client/TooltipGesture.cs" />
+    <Compile Include="../client/HudRowLift.cs" />
+    <Compile Include="../client/NativeSlotInputs.cs" />
+    <Compile Include="../shared/CooldownSnapshot.cs" />
+    <Compile Include="../shared/ClassModeState.cs" />
+    <Compile Include="../shared/ResourceImpacts.cs" />
+  </ItemGroup>
+</Project>
