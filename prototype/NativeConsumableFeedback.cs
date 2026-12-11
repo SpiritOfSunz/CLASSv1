@@ -59,9 +59,12 @@ internal static class NativeConsumableFeedback
         double now = world.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager().ServerTime;
         casts.RemoveAll(x => x.Actor == start.Character && x.Item == item);
         casts.Add(new(start.Character, item, start.AbilityGroup, start.Ability, now));
-        FixedString512Bytes notice = $"[CLSITEMCAST] {item}";
-        ServerChatUtils.SendSystemMessageToClient(em, user, ref notice);
-        ClassProbe.Events.LogInfo($"Native consumable cast item={item} group={group} combat={HarvestTrial.WeaponLocked(start.Character)} utc={DateTime.UtcNow:O}");
+        if (ClassProbe.TracePlaytests)
+        {
+            FixedString512Bytes notice = $"[CLSITEMCAST] {item}";
+            ServerChatUtils.SendSystemMessageToClient(em, user, ref notice);
+            ClassProbe.Events.LogInfo($"Native consumable cast item={item} group={group} combat={HarvestTrial.WeaponLocked(start.Character)} utc={DateTime.UtcNow:O}");
+        }
     }
 
     internal static void Tick(World world)
@@ -84,7 +87,7 @@ internal static class NativeConsumableFeedback
             }
             // Capture the game-owned buff list around the cast for comparison with
             // the stock client's displayed rows. Other simultaneous buffs can appear.
-            if (now >= cast.NextBuffSample && em.HasBuffer<BuffBuffer>(cast.Actor))
+            if (ClassProbe.TracePlaytests && now >= cast.NextBuffSample && em.HasBuffer<BuffBuffer>(cast.Actor))
             {
                 cast.NextBuffSample = now + 0.10;
                 var rows = em.GetBuffer<BuffBuffer>(cast.Actor, true);

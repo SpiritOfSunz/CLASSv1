@@ -1,5 +1,7 @@
 # CLASSv1 credits
 
+**Kenney** created the four optional Action Camera crosshairs. CLASSv1 embeds the outlined dot, plus, open cross and ring from Crosshair Pack 1.1 under CC0. [Original artwork](https://kenney.nl/assets/crosshair-pack) · [License](client/Crosshairs/Kenney-LICENSE.txt)
+
 The project creator designed the 14-class roster, specified the combat rules and controls, and directed the hands-on playtests. OpenAI Codex generated and revised implementation code, helped investigate V Rising behavior, and built the automated checks.
 
 Stunlock Studios created V Rising, its weapon abilities, animations, effects, and in-game artwork. CLASSv1 uses these through the installed game. GrimXv's base-game combo research informed the design and matchup notes. [V Rising](https://playvrising.com/) · [GrimXv's combo sheet](https://docs.google.com/spreadsheets/d/1qS4N2fba4Ep5UbI6Pecy_KqEtPXo3KMQuhlRd-m0NMk/edit#gid=1046883724)

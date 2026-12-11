@@ -294,7 +294,7 @@ internal static class StrikeBindingMenu
         return row;
     }
 
-    private static LocalizationKey TextKey(string id, string label)
+    internal static LocalizationKey TextKey(string id, string label)
     {
         var asset = AssetGuid.FromGuid(new Il2CppSystem.Guid(id));
         Localization._LocalizedStrings.TryAdd(asset, label);

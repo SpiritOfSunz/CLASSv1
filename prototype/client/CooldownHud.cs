@@ -94,12 +94,13 @@ internal static class CooldownHud
         }
         var row = bottom.BuffBarParent?.DebuffParent?.GetComponent<RectTransform>();
         var unlocks = ClassModeHud.Unlocks(world, em.GetComponentData<Equipment>(character));
+        var parent = bar.GetComponent<RectTransform>();
         float lift = 0;
         foreach (var slot in ClassSlots.Ordered)
         {
             var tile = Tiles[slot];
             if (!unlocks.Allows(slot)) { tile.SetVisible(false); continue; }
-            if (!tile.Align(bar)) continue;
+            if (!tile.Align(bar, parent)) continue;
             tile.SetVisible(true);
             if (row != null) lift = Mathf.Max(lift, tile.HeightAboveNative(row.parent));
             tile.Paint(world, bottom, character, definition, now);
@@ -225,6 +226,8 @@ internal static class CooldownHud
         private TextMeshProUGUI? timer, fallbackName, keyLabel;
         private double nextIconLookup;
         private int iconGroup;
+        private int displayedTenths = int.MinValue;
+        private float displayedFill = -1;
 
         internal Tile(ClassSlot slot, ButtonInputAction column, string suffix)
         {
@@ -233,7 +236,7 @@ internal static class CooldownHud
             entryName = "AbilityBarEntry_" + suffix;
         }
 
-        internal bool Align(AbilityBarParent bar)
+        internal bool Align(AbilityBarParent bar, RectTransform parent)
         {
             if (anchor == null)
             {
@@ -252,7 +255,6 @@ internal static class CooldownHud
                 if (anchor == null) return false;
                 ProbeInput.Events.LogInfo($"Aligned {slot.Label()} above {candidate!.name}.");
             }
-            var parent = bar.GetComponent<RectTransform>();
             var bounds = anchor.rect;
             var lo = parent.InverseTransformPoint(anchor.TransformPoint(new Vector3(bounds.xMin, bounds.yMin)));
             var hi = parent.InverseTransformPoint(anchor.TransformPoint(new Vector3(bounds.xMax, bounds.yMax)));
@@ -279,6 +281,8 @@ internal static class CooldownHud
             icon = shade = null;
             timer = fallbackName = keyLabel = null;
             Countdown = new HudCountdown();
+            displayedTenths = int.MinValue;
+            displayedFill = -1;
             nextIconLookup = 0;
         }
 
@@ -359,13 +363,20 @@ internal static class CooldownHud
             }
             if (!Countdown.Synchronized) return;
             double left = Countdown.Remaining(now);
-            string label = Countdown.CanRecast ? skill.RecastLabel() : left <= 0 ? "" : (Math.Ceiling(left * 10) / 10).ToString("0.0", CultureInfo.InvariantCulture);
-            if (timer!.text != label)
+            int tenths = Countdown.CanRecast ? -1 : (int)Math.Ceiling(left * 10);
+            if (displayedTenths != tenths)
             {
-                timer.fontSize = Countdown.CanRecast ? 14 : 21;
-                timer.text = label;
+                displayedTenths = tenths;
+                timer!.fontSize = Countdown.CanRecast ? 14 : 21;
+                timer.text = Countdown.CanRecast ? skill.RecastLabel() : tenths == 0 ? "" :
+                    (tenths / 10d).ToString("0.0", CultureInfo.InvariantCulture);
             }
-            shade!.rectTransform.anchorMax = new Vector2(1, Countdown.CanRecast ? 0 : Mathf.Clamp01((float)(left / Countdown.Duration)));
+            float fill = left <= 0 || Countdown.CanRecast ? 0 : Mathf.Clamp01((float)(left / Countdown.Duration));
+            if (fill != displayedFill)
+            {
+                displayedFill = fill;
+                shade!.rectTransform.anchorMax = new Vector2(1, fill);
+            }
         }
     }
 

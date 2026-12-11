@@ -14,7 +14,7 @@ using VampireCommandFramework;
 
 namespace ClassV1.Probe;
 
-[BepInPlugin("classv1.weaponprobe", "CLASSv1 weapon probe", "0.17.3")]
+[BepInPlugin("classv1.weaponprobe", "CLASSv1 weapon probe", "0.17.10")]
 [BepInDependency("gg.deca.VampireCommandFramework")]
 [BepInProcess("VRisingServer.exe")]
 public sealed class ClassProbe : BasePlugin
@@ -31,11 +31,14 @@ public sealed class ClassProbe : BasePlugin
     internal const int Camouflage = 1438305657;
     internal const int Ambush = -13231823;
     internal static ManualLogSource Events = null!;
+    internal static bool TracePlaytests { get; private set; }
     private readonly Harmony patches = new("classv1.weaponprobe");
 
     public override void Load()
     {
         Events = Log;
+        TracePlaytests = Config.Bind("Diagnostics", "TracePlaytests", false,
+            "Record detailed weapon comparisons, resource payouts and consumable buffs. Restart the server after changing this.").Value;
         patches.PatchAll(typeof(ClassProbe).Assembly);
         CommandRegistry.RegisterAll();
         Log.LogInfo("Registered CLASSv1 kits: " + string.Join(", ", ClassRoster.All.Select(c => c.Title)));
@@ -43,17 +46,18 @@ public sealed class ClassProbe : BasePlugin
 
     public override bool Unload()
     {
+        PrivateHostReady.Close();
         CommandRegistry.UnregisterAssembly(typeof(ClassProbe).Assembly);
         patches.UnpatchSelf();
         return true;
     }
 
-    [Command("beastkit", description: "Get Greatsword, Longbow and Spear for the private Beastslayer test.")]
+    [Command("beastkit", adminOnly: true, description: "Get Greatsword, Longbow and Spear for the private Beastslayer test.")]
     public static void GiveBeastKit(ChatCommandContext ctx) =>
         GiveWeapons(ctx, new[] { -768054337, -1993708658, 1853029976 },
             "Test kit ready. Equip the Iron Greatsword in Harvest, then toggle Combat for Beastslayer (Greatsword).");
 
-    [Command("classkit", description: "Get a private test kit by main weapon, or use .classkit all for the 14 mains.")]
+    [Command("classkit", adminOnly: true, description: "Get a private test kit by main weapon, or use .classkit all for the 14 mains.")]
     public static void GiveKit(ChatCommandContext ctx, string weapon = "Reaper")
     {
         if (weapon.Equals("all", StringComparison.OrdinalIgnoreCase))
@@ -115,7 +119,6 @@ internal static class CastObserver
             foreach (var cast in events)
             {
                 if (!em.HasComponent<PlayerCharacter>(cast.Character) || !em.HasComponent<PrefabGUID>(cast.AbilityGroup)) continue;
-                SlasherComparison.EndPrevious(cast.Character);
                 int group = em.GetComponentData<PrefabGUID>(cast.AbilityGroup).GuidHash;
                 ClassPlateCommand.CastStarted(__instance.World, cast.Character, group, cast.Time,
                     em.HasComponent<AbilityCastTimeData>(cast.Ability) ? em.GetComponentData<AbilityCastTimeData>(cast.Ability).TotalCastTime : 0);
@@ -126,6 +129,8 @@ internal static class CastObserver
                 else if (ExtraSkills.Recasts.TryGetValue(group, out var original) && current?.Kit.CooldownSlot(original) != null)
                     SeparateKey.RecordFollowUp(__instance.World, cast.Character, original);
                 NativeConsumableFeedback.Started(__instance.World, cast, group);
+                if (!ClassProbe.TracePlaytests) continue;
+                SlasherComparison.EndPrevious(cast.Character);
                 bool primary = group == ClassProbe.SlasherPrimary || group == ClassProbe.ReaperPrimary;
                 int held = ClassProbe.HeldItem(em, cast.Character);
                 var equippedClass = WeaponClasses.ForItem(__instance.World, new PrefabGUID(held));

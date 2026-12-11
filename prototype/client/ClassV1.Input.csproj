@@ -9,9 +9,11 @@
     <Compile Include="../shared/CooldownSnapshot.cs" />
     <Compile Include="../shared/ClassModeState.cs" />
     <Compile Include="../shared/ClassRoster.cs" />
+    <Compile Include="../shared/HostReadySignal.cs" />
+    <EmbeddedResource Include="Crosshairs/*.png" LogicalName="ClassV1.Crosshairs.%(Filename).png" />
     <Compile Include="../shared/WeaponClasses.cs" />
     <Compile Include="../shared/PlateId.cs" />
-    <Reference Include="$(ClientProfile)/BepInEx/core/*.dll" Private="false" />
+    <Reference Include="$(ClientProfile)/BepInEx/core/*.dll" Exclude="$(ClientProfile)/BepInEx/core/dobby.dll" Private="false" />
     <Reference Include="$(ClientProfile)/BepInEx/interop/ProjectM*.dll;$(ClientProfile)/BepInEx/interop/Stunlock*.dll;$(ClientProfile)/BepInEx/interop/Sequencer.dll;$(ClientProfile)/BepInEx/interop/Unity*.dll;$(ClientProfile)/BepInEx/interop/Il2Cpp*.dll" Private="false" />
   </ItemGroup>
 </Project>

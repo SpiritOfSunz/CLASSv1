@@ -2,7 +2,7 @@
 
 Turn your equipped weapon into one of 14 classes. Gather with any weapon in Harvest Mode, then switch to Combat Mode to lock in your class. Each class combines three weapon families and unlocks abilities as the equipped weapon progresses.
 
-**[Download the Windows installer](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.4/CLASSv1-Setup.exe)** · [Release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.4) · [Installation and uninstall guide](installer/README.md)
+**[Download the published v0.17.10 installer](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.10/CLASSv1-Setup.exe)** · [v0.17.10 release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.10) · [Installation and uninstall guide](installer/README.md)
 
 ## Play with friends
 
@@ -16,7 +16,7 @@ Close V Rising, open `CLASSv1-Setup.exe`, and choose a role. The installer detec
 
 On first launch, open **Bindings → Additional Abilities → Universal Layer**. Assign **Harvest/Combat Mode**, **Secondary**, and the additional weapon skills. The new bindings start empty. Enable RetroCamera action mode for Secondary. You can copy your universal bindings to every class or edit a class profile separately.
 
-The first private connection may time out while BepInEx generates its server files. Let startup finish, then load the same world again. To change roles, repair, or uninstall, close the game and reopen the same installer.
+Leave the first Host & Play connection screen open while the modded server prepares its files. Your world opens automatically when the server is ready. Later launches normally start faster because they reuse those files. To change roles, repair, or uninstall, close the game and reopen the same installer.
 
 ## How combat works
 
@@ -25,6 +25,8 @@ The first private connection may time out while BepInEx generates its server fil
 - Switching modes has a three-second cooldown. Combat class labels identify players by class and main weapon.
 - The equipped main weapon’s native unlocks govern your class skills. Standard progression unlocks the first skill of each family at Copper and the second at Iron. Secondary is the primary attack of the second weapon in the table.
 - **Javelin** retains its automatic return and dash recast. Classes with Twinblade can also bind **Javelin Recall** to trigger the return early.
+
+The eight Combat slots follow server rules for death drops, waygates and restricted items. Drop All Items includes eligible stacks from the Combat row. In Combat Mode, the equipped class weapon stays in hand when using that button. In a private-world playtest, dying in Combat Mode returned the player to Harvest Mode.
 
 ## Class roster
 
@@ -49,7 +51,7 @@ Weapon Skills 3 and 4 come from the secondary weapon. Weapon Skills 5 and 6 come
 
 ## Playtest status
 
-Version 0.17.4 is a playtest build for friends and trusted servers. The server still includes development commands that can grant test equipment to players. Hosts who want ordinary progression should take that into account. The Windows installer is unsigned.
+Version 0.17.10 is a Windows prerelease. The server requires administrator privileges for equipment grants and prototype commands. Players can use class abilities, inventory and HUD controls with ordinary permissions. The Windows installer is unsigned.
 
 The installer was tested with a local private world and with a separate Join Only client connecting to a dedicated server over Steam IPv4 on the same PC. An internet invite between two different PCs remains a playtest. Report issues with the install role, class, weapon tier, and what happened. [Issue tracker](https://github.com/SpiritOfSunz/CLASSv1/issues)
 

@@ -11,17 +11,23 @@ using VampireCommandFramework;
 namespace ClassV1.Probe;
 
 [HarmonyPatch]
-public static class CombatInventory
+public static partial class CombatInventory
 {
     internal const int Count = 8;
     private const long Filter = ~(long)ItemCategory.Weapon;
     private static readonly PrefabGUID ExternalInventory = new(1183666186);
 
-    // The stock auto-grant path enumerates the player's InventoryInstanceElement
-    // list. Keep this opt-in row as a native, persistent, owner-linked container
-    // outside that list. Explicit moves address its physical inventory directly.
+    // Native possession checks enumerate inventory instances, including this bag.
+    // Automatic item grants should continue to use the stock pickup destinations.
     private static readonly Dictionary<Entity, Entity> stores = new();
     private static bool indexed, itemPrefabsReady;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(ServerBootstrapSystem), nameof(ServerBootstrapSystem.ServerLoadingCompleted))]
+    private static void AttachSavedBags(ServerBootstrapSystem __instance)
+    {
+        EnterWorld(__instance.World);
+        Index(__instance.World);
+    }
 
     private static bool Owned(EntityManager em, Entity storage, Entity actor) =>
         em.Exists(storage) && em.HasComponent<InventoryConnection>(storage) &&
@@ -55,7 +61,7 @@ public static class CombatInventory
                         { legacy = true; break; }
                     if (!legacy) continue;
                 }
-                Detach(em, actor, storage);
+                RegisterBag(em, actor, storage);
                 stores[actor] = storage;
             }
         }
@@ -63,16 +69,36 @@ public static class CombatInventory
         indexed = true;
     }
 
-    private static void Detach(EntityManager em, Entity actor, Entity storage)
+    private static void RegisterBag(EntityManager em, Entity actor, Entity storage)
     {
         var links = em.GetBuffer<InventoryInstanceElement>(actor);
-        for (int i = links.Length - 1; i > 0; i--)
+        var bag = new InventoryInstanceElement {
+            Category = InventoryInstanceElement.InstanceCategory.Bag, Slots = Count, MaxSlots = Count,
+            ExternalInventoryEntity = storage, ExternalInventoryEntityPrefabGuid = ExternalInventory,
+            RestrictedType = ExternalInventory
+        };
+        for (int i = 1; i < links.Length; i++)
         {
             if (links[i].ExternalInventoryEntity._Entity != storage) continue;
-            links.RemoveAt(i);
-            ClassProbe.Events.LogInfo($"Combat inventory removed from automatic item routing actor={actor} container={storage}");
+            links[i] = bag;
+            Restrict(em, storage, ExternalInventory);
+            return;
         }
+        links.Add(bag);
         Restrict(em, storage, ExternalInventory);
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(InventoryUtilitiesServer), nameof(InventoryUtilitiesServer.Internal_TryAddItemInInventory))]
+    private static bool SkipAutomaticDeposit(AddItemSettings addItemSettings, Entity inventoryEntity, int itemAmount, ref AddItemResponse __result)
+    {
+        var em = addItemSettings.EntityManager;
+        if (!em.HasComponent<RestrictedInventory>(inventoryEntity) ||
+            em.GetComponentData<RestrictedInventory>(inventoryEntity).RestrictedItemType != ExternalInventory ||
+            !em.HasComponent<InventoryConnection>(inventoryEntity)) return true;
+        var actor = em.GetComponentData<InventoryConnection>(inventoryEntity).InventoryOwner;
+        if (!em.HasComponent<PlayerCharacter>(actor) || !Owned(em, inventoryEntity, actor)) return true;
+        __result = new AddItemResponse { Result = AddItemResult.Failed_InventoryFull, RemainingAmount = itemAmount, Slot = -1 };
+        return false;
     }
 
     private static bool Find(World world, Entity actor, out Entity storage)
@@ -91,7 +117,7 @@ public static class CombatInventory
                 (link.RestrictedType != ExternalInventory && link.RestrictedCategory != Filter)) continue;
             storage = link.ExternalInventoryEntity._Entity;
             if (!Owned(em, storage, actor)) return false;
-            Detach(em, actor, storage);
+            RegisterBag(em, actor, storage);
             stores[actor] = storage;
             return true;
         }
@@ -190,6 +216,7 @@ public static class CombatInventory
         var em = __instance.EntityManager;
         var events = query.ToComponentDataArray<InventoryChangedEvent>(Allocator.Temp);
         changedOwners.Clear();
+        ResetCarriedBuffViews();
         try
         {
             foreach (var change in events)
@@ -351,12 +378,23 @@ public static class CombatInventory
         ClassProbe.Events.LogInfo($"Native item request slot={staged.CombatSlot + 1} item={staged.Item.ItemType.GuidHash} pack={staged.PackSlot} utc={DateTime.UtcNow:O}");
     }
 
+    private static void EnterWorld(World world)
+    {
+        if (activeWorld == world.Pointer) return;
+        pending.Clear();
+        stores.Clear();
+        lastSnapshot.Clear();
+        changedOwners.Clear();
+        indexed = itemPrefabsReady = false;
+        NativeConsumableFeedback.Clear();
+        activeWorld = world.Pointer;
+    }
+
     internal static void Tick(World world)
     {
-        if (activeWorld != world.Pointer) { pending.Clear(); stores.Clear(); lastSnapshot.Clear(); changedOwners.Clear(); indexed = itemPrefabsReady = false; NativeConsumableFeedback.Clear(); activeWorld = world.Pointer; }
+        EnterWorld(world);
         if (!itemPrefabsReady && world.GetExistingSystemManaged<PrefabCollectionSystem>() is { GameDataInitialized: true })
         {
-            Index(world);
             NativeConsumableFeedback.IndexItems(world.EntityManager);
             itemPrefabsReady = true;
         }

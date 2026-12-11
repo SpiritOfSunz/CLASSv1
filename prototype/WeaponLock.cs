@@ -33,7 +33,6 @@ internal static class WeaponLock
     {
         Filter(__instance, __instance._EventQuery);
         Filter(__instance, __instance._EventQuery2);
-        Filter(__instance, __instance._EventQuery3);
     }
 
     private static void Filter(ComponentSystemBase system, EntityQuery query)
@@ -102,6 +101,6 @@ internal static class WeaponLock
             var e = em.GetComponentData<MoveItemBetweenInventoriesEvent>(ev);
             return Locked(Inventory(e.FromInventory), e.FromSlot) || Locked(Inventory(e.ToInventory), e.ToSlot);
         }
-        return em.HasComponent<DropEntireInventoryEvent>(ev);
+        return false;
     }
 }

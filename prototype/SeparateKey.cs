@@ -51,16 +51,16 @@ public static class SeparateKey
         return true;
     }
 
-    [Command("classstrike", description: "Request Elusive Strike with the Iron Reaper equipped.")]
+    [Command("classstrike", description: "Use Elusive Strike if available on your class.")]
     public static void Request(ChatCommandContext ctx) => Request(ctx, ExtraSkill.ElusiveStrike);
 
-    [Command("classcamo", description: "Cast Camouflage with the Iron Reaper equipped.")]
+    [Command("classcamo", description: "Use Camouflage if available on your class.")]
     public static void RequestCamouflage(ChatCommandContext ctx) => Request(ctx, ExtraSkill.Camouflage);
 
     [Command("classcastjavelin", description: "Throw Javelin or dash to the active javelin.")]
     public static void RequestJavelin(ChatCommandContext ctx) => Request(ctx, ExtraSkill.Javelin);
 
-    [Command("classcastsweep", description: "Cast Sweeping Strike with the Iron Reaper equipped.")]
+    [Command("classcastsweep", description: "Use Sweeping Strike if available on your class.")]
     public static void RequestSweep(ChatCommandContext ctx) => Request(ctx, ExtraSkill.SweepingStrike);
 
     [Command("classskill", description: "Use one of the extra skills on your current class.")]
@@ -326,6 +326,6 @@ internal static class WorldPreflight
         }
         SeparateKey.SampleNativeCooldowns(__instance.World);
         if (!PrimariesReady) PrimariesReady = BorrowedPrimary.CheckPrefabs(__instance.World);
-        SlasherComparison.SampleRecovery(__instance.World);
+        if (ClassProbe.TracePlaytests) SlasherComparison.SampleRecovery(__instance.World);
     }
 }

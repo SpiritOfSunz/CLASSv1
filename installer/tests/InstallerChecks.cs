@@ -97,7 +97,12 @@ internal static class InstallerChecks
             var controls=form.Controls.Cast<Control>().ToList();
             var modes=controls.OfType<ComboBox>().Single();
             Check(modes.Items.Count==3 && modes.Items[0].ToString()=="Host & Play","role picker");
-            modes.SelectedIndex=1;controls.OfType<TextBox>().Single().Text=fresh;
+            modes.SelectedIndex=0;
+            var explanation=controls.OfType<Label>().Single(l=>l.Text.Contains("first private launch"));
+            Check(explanation.Text.Contains("automatically") && explanation.Text.Contains("normally faster"),"host setup explanation");
+            modes.SelectedIndex=1;
+            Check(!explanation.Text.Contains("first private launch"),"guest role does not show server preparation");
+            controls.OfType<TextBox>().Single().Text=fresh;
             Check(controls.OfType<Button>().Any(b=>b.Text=="Install"&&b.Enabled),"Install button");
         }
         Run(fresh,"Guest",false);

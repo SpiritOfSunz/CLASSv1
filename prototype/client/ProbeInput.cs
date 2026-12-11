@@ -10,8 +10,9 @@ using Unity.Entities;
 
 namespace ClassV1.Input;
 
-[BepInPlugin("classv1.probeinput", "CLASSv1 extra weapon key", "0.17.4")]
+[BepInPlugin("classv1.probeinput", "CLASSv1 extra weapon key", "0.17.7")]
 [BepInProcess("VRising.exe")]
+[BepInDependency(RetroCameraBridge.Id, BepInDependency.DependencyFlags.SoftDependency)]
 [HarmonyPatch]
 public sealed class ProbeInput : BasePlugin
 {
@@ -20,6 +21,8 @@ public sealed class ProbeInput : BasePlugin
     private static Unity.Collections.FixedString32Bytes testAddress;
     private static ushort testPort;
     private static bool allowPrivateGame;
+    internal static bool AllowPrivateGame => allowPrivateGame;
+    internal static HostStartupTicker StartHostTicker() => hudTicker!.gameObject.AddComponent<HostStartupTicker>();
     private static GameBootstrap? privateHost;
     private static World? announcedHost;
     private static string? activeProfile;
@@ -49,7 +52,7 @@ public sealed class ProbeInput : BasePlugin
 
     internal static ManualLogSource Events = null!;
     private readonly Harmony patches = new("classv1.probeinput");
-    private HudTicker? hudTicker;
+    private static HudTicker? hudTicker;
 
     public override void Load()
     {
@@ -66,6 +69,10 @@ public sealed class ProbeInput : BasePlugin
         CombatInputAudit.Enabled = Config.Bind("Diagnostics", "TraceCombatInput", false,
             "Record individual input edges when diagnosing a binding issue.").Value;
         Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<PlayerPlateView>();
+        Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<HostStartupTicker>();
+        Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<ActionReticle>();
+        Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<CameraBindCapture>();
+        RetroCameraBridge.Load(Config);
         patches.PatchAll(typeof(ProbeInput).Assembly);
         hudTicker = AddComponent<HudTicker>();
         foreach (var slot in ClassSlots.MenuOrder) Log.LogInfo($"{slot.Label()} binding is {Key(slot, null)}.");
@@ -73,6 +80,8 @@ public sealed class ProbeInput : BasePlugin
 
     public override bool Unload()
     {
+        RetroCameraBridge.Unload();
+        PrivateHostStartup.Clear();
         StrikeBindingMenu.Clear();
         activeProfile = null;
         privateHost = null;

@@ -20,14 +20,17 @@ public static class BorrowedPrimary
             return false;
         ClassProbe.Events.LogInfo("Verified native Slasher and Reaper primary prefabs in the test world.");
         NativePrimarySlot.Resolve();
-        NativePrimarySlot.InspectCamouflage(world, prefabs);
         NativePrimarySlot.InspectJavelin(world, prefabs);
-        WeaponTierAudit.Read(world.EntityManager, prefabs);
-        HarvestTrial.CheckTemplate(world.EntityManager, prefabs);
+        if (ClassProbe.TracePlaytests)
+        {
+            NativePrimarySlot.InspectCamouflage(world, prefabs);
+            WeaponTierAudit.Read(world.EntityManager, prefabs);
+            HarvestTrial.CheckTemplate(world.EntityManager, prefabs);
+        }
         return true;
     }
 
-    [Command("classprimary", description: "Try one Slasher basic attack with the Iron Reaper equipped.")]
+    [Command("classprimary", adminOnly: true, description: "Try one Slasher basic attack with the Iron Reaper equipped.")]
     public static void Request(ChatCommandContext ctx, bool first = false)
     {
         var world = WorldUtility.FindServerWorld();

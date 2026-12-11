@@ -171,7 +171,7 @@ internal static class CombatHotbar
     internal static InventoryBuffer Read(int slot)
     {
         if ((uint)slot >= Count || world == null) return default;
-        // The Combat container is owned on the server, outside the stock pickup list.
+        // The Combat container is a registered player bag reserved for explicit deposits.
         return snapshot[slot];
     }
 

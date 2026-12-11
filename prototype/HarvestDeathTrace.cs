@@ -57,6 +57,7 @@ public static partial class HarvestTrial
 
     private static void KeepPendingFalls(EntityManager em, Entity actor, Trial trial, double now)
     {
+        if (trial.Targets.Count == 0) return;
         var pending = new Trial();
         foreach (var (target, tree) in trial.Targets)
             if (!tree.Complete && (tree.DeathObserved.HasValue || tree.LastHitLethal || DeadOrGone(em, target)))
@@ -148,7 +149,7 @@ public static partial class HarvestTrial
                     (trial.Session && trial.Block && (!em.HasComponent<Equipment>(actor) ||
                      em.GetComponentData<Equipment>(actor).WeaponSlot.SlotEntity._Entity != trial.LockedWeapon)))
                     Expired.Add(actor);
-                else if (trial.Session && now - trial.Started >= WindowSeconds && now - trial.LastHit > 5)
+                else if (trial.Session && trial.TrackYield && now - trial.Started >= WindowSeconds && now - trial.LastHit > 5)
                 {
                     if (trial.Targets.Count > 0) ResetMeasurements(em, game, actor, trial);
                     else trial.Started = now;
@@ -162,9 +163,9 @@ public static partial class HarvestTrial
                     ClassPlateCommand.ForgetViewer(em.GetComponentData<PlayerCharacter>(actor).UserEntity);
                 Finish(em, game, actor, trial);
                 if (trial.Session && SeparateKey.TryRecipient(em, actor, out var user) && user.IsConnected &&
-                    InventoryUtilities.TryGetInventoryEntity(em, actor, out var pack) && em.HasComponent<Translation>(actor))
+                    InventoryUtilities.TryGetInventoryEntity(em, actor, out _) && em.HasComponent<Translation>(actor))
                 {
-                    var harvest = StartTrial(em, game, actor, pack, false, true)!;
+                    var harvest = StartTrial(em, game, actor, false, true)!;
                     harvest.ReadyAt = now + ClassModeState.Cooldown;
                     Active[actor] = harvest;
                     SendMode(em, user, new(false, harvest.ReadyAt), now);

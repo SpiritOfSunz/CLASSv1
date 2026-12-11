@@ -214,7 +214,7 @@ namespace ClassSetup
             if(uninstall) return "CLASSv1 uninstalled. Your saves and personal settings are preserved."+kept;
             if(role==Role.Server) return "Dedicated Server is ready. Start the server normally."+kept;
             if(role==Role.Guest) return "Join Only is ready. Click Play in Steam, then accept your friend's invite. Set your class keys in Bindings under Additional Abilities."+kept;
-            return "Host & Play is ready. Click Play in Steam and load or create a Private Game. Clear LAN Server for internet invites. Set your class keys under Additional Abilities."+kept;
+            return "Host & Play is ready. Open a Private Game through Steam. First-time server setup takes longer. Your world opens automatically, and future launches are normally faster. Clear LAN Server for internet invites. Set your class keys under Additional Abilities."+kept;
         }
         private static void Prepare(Storage db,Receipt next,List<Change> plan,HashSet<string> claimed,
             string path,string group,string current,byte[] desired,InstalledFile prev)

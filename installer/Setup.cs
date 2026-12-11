@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly:AssemblyTitle("CLASSv1 Setup")]
 [assembly:AssemblyProduct("CLASSv1")]
 [assembly:AssemblyDescription("Host, join, or run a CLASSv1 dedicated server for V Rising")]
-[assembly:AssemblyVersion("0.17.4.0")]
-[assembly:AssemblyFileVersion("0.17.4.0")]
+[assembly:AssemblyVersion("0.17.10.0")]
+[assembly:AssemblyFileVersion("0.17.10.0")]
 
 namespace ClassSetup
 {
@@ -59,7 +59,7 @@ namespace ClassSetup
         private readonly Packages packages;
         private Role Selected {get{return (Role)roleBox.SelectedIndex;}}
         private readonly string[] roleTips={
-            "Play solo, host friends, or join other worlds. Includes the client, server, camera, and private-game launcher.",
+            "The first private launch takes longer while your modded server is prepared. Your world opens automatically when ready. Future launches are normally faster.",
             "Join a friend's world or a rented server. Includes the class controls, HUD, and camera.",
             "Install the class rules and command framework on a Windows dedicated server."
         };

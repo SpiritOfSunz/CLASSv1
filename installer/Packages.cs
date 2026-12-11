@@ -91,7 +91,7 @@ namespace ClassSetup
                 progress("Downloading "+source[1].Replace("/", "  "));
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                 var req=(HttpWebRequest)WebRequest.Create("https://thunderstore.io/package/download/"+source[1]+"/");
-                req.UserAgent="CLASSv1-Setup/0.17.4";
+                req.UserAgent="CLASSv1-Setup/0.17.7";
                 req.Timeout=90000; req.ReadWriteTimeout=90000;
                 using (var response=(HttpWebResponse)req.GetResponse())
                 using (var input=response.GetResponseStream())

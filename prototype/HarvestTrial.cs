@@ -28,6 +28,7 @@ public static partial class HarvestTrial
     {
         public bool Block;
         public bool Session;
+        public bool TrackYield;
         public Entity LockedWeapon;
         public int LockedItem;
         public double ReadyAt, LastHit;
@@ -67,7 +68,7 @@ public static partial class HarvestTrial
 
     internal static bool UsingClass(World world, Entity actor, WeaponClass kit) => ActiveClass(world, actor) == kit;
 
-    [Command("classmode", description: "Read or set the class mode on the test server.")]
+    [Command("classmode", description: "Check your mode or switch between Harvest and Combat.")]
     public static void Mode(ChatCommandContext ctx, string action = "status", bool includeUnlocks = false)
     {
         if (action is not ("combat" or "harvest" or "status")) return;
@@ -76,12 +77,13 @@ public static partial class HarvestTrial
         var em = world.EntityManager;
         var actor = ctx.Event.SenderCharacterEntity;
         if (!em.Exists(actor) || !em.HasComponent<Translation>(actor) ||
-            !InventoryUtilities.TryGetInventoryEntity(em, actor, out var inventory)) return;
+            !InventoryUtilities.TryGetInventoryEntity(em, actor, out _)) return;
         CombatInventory.Ensure(world, actor);
         CombatInventory.Notify(world, actor);
         var game = world.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager();
         var now = game.ServerTime;
         Active.TryGetValue(actor, out var old);
+        if (old == null) RestoreSavedYield(em, actor);
         if (old != null && !old.Session)
         {
             KeepPendingFalls(em, actor, old, now);
@@ -102,7 +104,7 @@ public static partial class HarvestTrial
         if (old == null || change)
         {
             var next = change ? state.Switch(now, held.SlotId.GuidHash) : state;
-            var trial = StartTrial(em, game, actor, inventory, next.Combat, true);
+            var trial = StartTrial(em, game, actor, next.Combat, true);
             if (trial == null)
             {
                 ctx.Reply("The combat yield modifier is unavailable. Try again after the current stat buff clears.");
@@ -157,7 +159,7 @@ public static partial class HarvestTrial
         ServerChatUtils.SendSystemMessageToClient(em, user, ref message);
     }
 
-    [Command("classharvest", description: "Test wood yield: baseline, block, mark before a final hit, or off.")]
+    [Command("classharvest", adminOnly: true, description: "Test wood yield: baseline, block, mark before a final hit, or off.")]
     public static void Set(ChatCommandContext ctx, string phase)
     {
         phase = phase.Trim().ToLowerInvariant();
@@ -191,20 +193,32 @@ public static partial class HarvestTrial
         }
         if (Active.TryGetValue(actor, out var session) && session.Session)
         {
-            if (phase == "off" && !session.Block)
-                ctx.Reply(ResetMeasurements(em, game, actor, session));
-            else Mode(ctx, phase == "block" ? "combat" : "harvest");
+            bool block = phase == "block";
+            if (session.Block != block) Mode(ctx, block ? "combat" : "harvest");
+            if (!Active.TryGetValue(actor, out session) || session.Block != block) return;
+            if (phase == "off")
+            {
+                if (session.TrackYield) ctx.Reply(Summarize(em, game, actor, session));
+                session.TrackYield = false;
+                session.Targets.Clear();
+                ctx.Reply("Yield measurements stopped.");
+            }
+            else if (!session.TrackYield)
+            {
+                BeginMeasurements(em, game, actor, session);
+                ctx.Reply("Yield measurements started.");
+            }
             return;
         }
         if (Active.Remove(actor, out var previous)) ctx.Reply(Finish(em, game, actor, previous));
         if (phase == "off") { ctx.Reply("Harvest test off. Normal harvesting is active."); return; }
         if (!em.Exists(actor) || !em.HasComponent<Translation>(actor) ||
-            !InventoryUtilities.TryGetInventoryEntity(em, actor, out var inventory))
+            !InventoryUtilities.TryGetInventoryEntity(em, actor, out _))
         {
             ctx.Reply("Wait until your character and inventory are ready.");
             return;
         }
-        var trial = StartTrial(em, game, actor, inventory, phase == "block", false);
+        var trial = StartTrial(em, game, actor, phase == "block", false);
         if (trial == null)
         {
             ctx.Reply("Yield test unavailable. Wait a moment and retry with the Iron Reaper and without the T9 leech set bonus.");
@@ -214,14 +228,11 @@ public static partial class HarvestTrial
         ctx.Reply($"Harvest {phase} started. Fell one isolated tree, leave the wood on the ground, wait five seconds, then use .classharvest off.");
     }
 
-    private static Trial? StartTrial(EntityManager em, ServerGameManager game, Entity actor, Entity inventory, bool block, bool session)
+    private static Trial? StartTrial(EntityManager em, ServerGameManager game, Entity actor, bool block, bool session)
     {
-        var origin = em.GetComponentData<Translation>(actor).Value;
-        var trial = new Trial { Block = block, Session = session, Started = game.ServerTime, Origin = origin,
-            InitialWood = game.GetInventoryItemCount(inventory, Wood), InitialGround = GroundWood(em, origin) };
-        float initial = ReadYield(em, actor);
+        var trial = new Trial { Block = block, Session = session, Started = game.ServerTime };
         if (block && !TryApplyYield(em, game, actor, trial)) return null;
-        ClassProbe.Events.LogInfo($"HarvestBegin actor={actor} phase={(block ? "block" : "baseline")} wood={trial.InitialWood} nearbyGroundWood={trial.InitialGround} initialYield={initial} buff={trial.YieldBuff}");
+        if (!session || ClassProbe.TracePlaytests) BeginMeasurements(em, game, actor, trial);
         return trial;
     }
 
@@ -279,7 +290,8 @@ public static partial class HarvestTrial
         try
         {
             if (!em.HasBuffer<ModifyUnitStatBuff_DOTS>(buff)) return false;
-            if (!em.HasComponent<PersistenceV2.DontSaveEntity>(buff)) em.AddComponent<PersistenceV2.DontSaveEntity>(buff);
+            // Keep the source and its native stat modifier together across saves.
+            if (em.HasComponent<PersistenceV2.DontSaveEntity>(buff)) em.RemoveComponent<PersistenceV2.DontSaveEntity>(buff);
             if (!em.HasComponent<LifeTime>(buff)) em.AddComponent<LifeTime>(buff);
             em.SetComponentData(buff, trial.Session ? new LifeTime { Duration = -1, EndAction = LifeTimeEndAction.None }
                 : new LifeTime { Duration = (float)WindowSeconds, EndAction = LifeTimeEndAction.Destroy });
@@ -291,7 +303,8 @@ public static partial class HarvestTrial
             modifiers.Clear();
             modifiers.Add(new ModifyUnitStatBuff_DOTS { StatType = UnitStatType.ResourceYield,
                 AttributeCapType = AttributeCapType.Uncapped, ModificationType = ModificationType.Set,
-                Value = TestYield, Modifier = 1, Id = ModificationIDs.Create().NewModificationId() });
+                Value = TestYield, Modifier = 1, Priority = CombatYieldPriority,
+                Id = ModificationIDs.Create().NewModificationId() });
             trial.YieldBuff = buff;
             return true;
         }
@@ -343,7 +356,7 @@ public static partial class HarvestTrial
                 bool node = IsResourceNode(em, hit.Entity);
                 if (node)
                     impacts.Record(hit.Entity, actor, hit.Source, trial is { Session: true, Block: true }, game.ServerTime);
-                if (trial == null) continue;
+                if (trial?.TrackYield != true) continue;
                 var yields = em.GetBuffer<YieldResourcesOnDamageTaken>(hit.Entity, true);
                 if (yields.Length == 0) continue;
                 var item = yields[0].ItemType;
@@ -374,12 +387,19 @@ public static partial class HarvestTrial
         BorrowedWeaponEffects.Release(em, trial.ThirdEffect);
         if (trial.YieldBuff != Entity.Null && em.Exists(trial.YieldBuff))
             DestroyUtility.Destroy(em, trial.YieldBuff, DestroyDebugReason.TryRemoveBuff);
-        return Summarize(em, game, actor, trial);
+        return trial.TrackYield ? Summarize(em, game, actor, trial) : "";
     }
 
     private static string ResetMeasurements(EntityManager em, ServerGameManager game, Entity actor, Trial trial)
     {
         var summary = Summarize(em, game, actor, trial);
+        BeginMeasurements(em, game, actor, trial);
+        return summary;
+    }
+
+    private static void BeginMeasurements(EntityManager em, ServerGameManager game, Entity actor, Trial trial)
+    {
+        trial.TrackYield = true;
         trial.Started = game.ServerTime;
         trial.Hits = 0;
         trial.Targets.Clear();
@@ -387,7 +407,7 @@ public static partial class HarvestTrial
         trial.Origin = em.GetComponentData<Translation>(actor).Value;
         trial.InitialWood = InventoryWood(em, game, actor) ?? 0;
         trial.InitialGround = GroundWood(em, trial.Origin);
-        return summary;
+        ClassProbe.Events.LogInfo($"HarvestBegin actor={actor} phase={(trial.Block ? "block" : "baseline")} wood={trial.InitialWood} nearbyGroundWood={trial.InitialGround} buff={trial.YieldBuff}");
     }
 
     private static string Summarize(EntityManager em, ServerGameManager game, Entity actor, Trial trial)

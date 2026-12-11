@@ -18,11 +18,11 @@ public static class NativePrimarySlot
     private static bool javelinReady;
     private static int slot = -1;
 
-    [Command("classambush", description: "Enable or disable the Iron Reaper E/RMB ambush trial for your next equip.")]
+    [Command("classambush", adminOnly: true, description: "Enable or disable the Iron Reaper E/RMB ambush trial for your next equip.")]
     public static void SetAmbushTrial(ChatCommandContext ctx, bool enabled = true)
         => SetWeaponE(ctx, enabled, ClassProbe.Camouflage);
 
-    [Command("classjavelin", description: "Enable or disable native Javelin on Iron Reaper Q for your next equip.")]
+    [Command("classjavelin", adminOnly: true, description: "Enable or disable native Javelin on Iron Reaper Q for your next equip.")]
     public static void SetJavelinTrial(ChatCommandContext ctx, bool enabled = true)
     {
         if (!CanChangeTrial(ctx)) return;
@@ -37,7 +37,7 @@ public static class NativePrimarySlot
             "Equip the Iron Reaper to restore Tendon Swing on Q.");
     }
 
-    [Command("classsweep", description: "Enable or disable native Sweeping Strike on Iron Reaper E for your next equip.")]
+    [Command("classsweep", adminOnly: true, description: "Enable or disable native Sweeping Strike on Iron Reaper E for your next equip.")]
     public static void SetSweepTrial(ChatCommandContext ctx, bool enabled = true)
     {
         if (enabled)
