@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../shared/CooldownSnapshot.cs" />
+    <Compile Include="../shared/PlaytestLog.cs" />
+    <Compile Remove="GameplayFrameTiming.cs;CombatInputAudit.cs" Condition="'$(Configuration)' == 'Retail'" />
     <Compile Include="../shared/ClassModeState.cs" />
     <Compile Include="../shared/ClassRoster.cs" />
     <Compile Include="../shared/HostReadySignal.cs" />

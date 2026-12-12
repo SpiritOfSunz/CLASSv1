@@ -117,13 +117,17 @@ internal static class NativeSlasherInput
     {
         __state = default;
         var signal = Read(__instance.World, inputState);
+#if CLASSV1_DEV
         var keys = CombatInputAudit.ChangedKeys(__instance.World);
         var before = keys == null ? null : CombatInputAudit.Actions(inputState);
+#endif
         if (ownsSlot && !__state.Secondary.Apply(inputState, signal) && signal == PrimaryButton.Down)
             ProbeInput.Events.LogInfo("Secondary press had no spare input capacity.");
         if (ClassModeHud.InHarvest(__instance.World)) __state.Harvest.Apply(inputState);
+#if CLASSV1_DEV
         if (keys != null)
             ProbeInput.Events.LogInfo($"CombatInput utc={DateTime.UtcNow:O} mapper={__originalMethod.DeclaringType?.Name} keys=[{keys}] before=[{before}] routed=[{CombatInputAudit.Actions(inputState)}]");
+#endif
     }
 
     [HarmonyFinalizer]

@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using BepInEx;
 using ClassV1.Input;
-using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using ProjectM;
@@ -14,7 +13,7 @@ using VampireCommandFramework;
 
 namespace ClassV1.Probe;
 
-[BepInPlugin("classv1.weaponprobe", "CLASSv1 weapon probe", "0.17.10")]
+[BepInPlugin("classv1.weaponprobe", "CLASSv1 weapon probe", "0.17.12")]
 [BepInDependency("gg.deca.VampireCommandFramework")]
 [BepInProcess("VRisingServer.exe")]
 public sealed class ClassProbe : BasePlugin
@@ -30,18 +29,24 @@ public sealed class ClassProbe : BasePlugin
     internal const int HowlingReaper = 1461754263;
     internal const int Camouflage = 1438305657;
     internal const int Ambush = -13231823;
-    internal static ManualLogSource Events = null!;
+    internal static PlaytestLog Events = null!;
+#if CLASSV1_DEV
     internal static bool TracePlaytests { get; private set; }
+#endif
     private readonly Harmony patches = new("classv1.weaponprobe");
 
     public override void Load()
     {
+#if CLASSV1_DEV
         Events = Log;
         TracePlaytests = Config.Bind("Diagnostics", "TracePlaytests", false,
             "Record detailed weapon comparisons, resource payouts and consumable buffs. Restart the server after changing this.").Value;
+#endif
         patches.PatchAll(typeof(ClassProbe).Assembly);
         CommandRegistry.RegisterAll();
+#if CLASSV1_DEV
         Log.LogInfo("Registered CLASSv1 kits: " + string.Join(", ", ClassRoster.All.Select(c => c.Title)));
+#endif
     }
 
     public override bool Unload()
@@ -129,6 +134,7 @@ internal static class CastObserver
                 else if (ExtraSkills.Recasts.TryGetValue(group, out var original) && current?.Kit.CooldownSlot(original) != null)
                     SeparateKey.RecordFollowUp(__instance.World, cast.Character, original);
                 NativeConsumableFeedback.Started(__instance.World, cast, group);
+#if CLASSV1_DEV
                 if (!ClassProbe.TracePlaytests) continue;
                 SlasherComparison.EndPrevious(cast.Character);
                 bool primary = group == ClassProbe.SlasherPrimary || group == ClassProbe.ReaperPrimary;
@@ -166,11 +172,13 @@ internal static class CastObserver
                     continue;
                 }
                 ClassProbe.Events.LogInfo($"CastStarted utc={System.DateTime.UtcNow:O} character={cast.Character.Index} held={held} group={group}");
+#endif
             }
         }
         finally { events.Dispose(); }
     }
 
+#if CLASSV1_DEV
     private static void RecordCombatCast(World world, EntityManager em, AbilityCastStartedEvent cast, int group, int held)
     {
         var game = world.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager();
@@ -189,4 +197,5 @@ internal static class CastObserver
             ? em.GetComponentData<PrefabGUID>(cast.Ability).GuidHash : 0;
         ClassProbe.Events.LogInfo($"CombatCast utc={System.DateTime.UtcNow:O} actor={cast.Character.Index} group={group} slots={matchingButtons} ability={ability} held={held}");
     }
+#endif
 }

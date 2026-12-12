@@ -1,5 +1,4 @@
 using BepInEx;
-using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using ProjectM;
@@ -10,7 +9,7 @@ using Unity.Entities;
 
 namespace ClassV1.Input;
 
-[BepInPlugin("classv1.probeinput", "CLASSv1 extra weapon key", "0.17.7")]
+[BepInPlugin("classv1.probeinput", "CLASSv1 extra weapon key", "0.17.12")]
 [BepInProcess("VRising.exe")]
 [BepInDependency(RetroCameraBridge.Id, BepInDependency.DependencyFlags.SoftDependency)]
 [HarmonyPatch]
@@ -50,13 +49,15 @@ public sealed class ProbeInput : BasePlugin
         CooldownHud.RefreshKeyLabel();
     }
 
-    internal static ManualLogSource Events = null!;
+    internal static PlaytestLog Events = null!;
     private readonly Harmony patches = new("classv1.probeinput");
     private static HudTicker? hudTicker;
 
     public override void Load()
     {
+#if CLASSV1_DEV
         Events = Log;
+#endif
         bindings = new ClassBindingSettings(Config);
         string host = Config.Bind("Connection", "TestServerIPv4", "127.0.0.1",
             "Fallback IPv4 address for older CLASSv1 servers without automatic discovery. Restart after editing.").Value;
@@ -65,9 +66,11 @@ public sealed class ProbeInput : BasePlugin
             "Activate CLASSv1 when this client starts its own Private Game with the CLASSv1 server plugin installed.").Value;
         if (System.Net.IPAddress.TryParse(host, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
             testAddress = ip.ToString();
+#if CLASSV1_DEV
         else Log.LogWarning("Invalid TestServerIPv4. The legacy address fallback is disabled.");
         CombatInputAudit.Enabled = Config.Bind("Diagnostics", "TraceCombatInput", false,
             "Record individual input edges when diagnosing a binding issue.").Value;
+#endif
         Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<PlayerPlateView>();
         Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<HostStartupTicker>();
         Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<ActionReticle>();
@@ -75,7 +78,9 @@ public sealed class ProbeInput : BasePlugin
         RetroCameraBridge.Load(Config);
         patches.PatchAll(typeof(ProbeInput).Assembly);
         hudTicker = AddComponent<HudTicker>();
+#if CLASSV1_DEV
         foreach (var slot in ClassSlots.MenuOrder) Log.LogInfo($"{slot.Label()} binding is {Key(slot, null)}.");
+#endif
     }
 
     public override bool Unload()
@@ -155,7 +160,9 @@ internal static class WeaponInput
             break;
         }
         if (!pressed.HasValue) return;
+#if CLASSV1_DEV
         var key = ProbeInput.Key(pressed.Value);
+#endif
         if (!Application.isFocused || __instance._InputActionSystem._InputDisabled || StrikeBindingMenu.IsOpen)
         {
             ProbeInput.Events.LogInfo("Extra key ignored: gameplay input has no focus.");
@@ -167,7 +174,9 @@ internal static class WeaponInput
             (ActionWheelSystem.IsWheelActive ? "action wheel" : OpenViewName<HUDMenu>() ?? OpenViewName<EscapeMenuView>());
         if (blockedBy != null)
         {
+#if CLASSV1_DEV
             ProbeInput.Events.LogInfo($"Extra key {key} ignored by {blockedBy} utc={System.DateTime.UtcNow:O}.");
+#endif
             return;
         }
 
@@ -195,7 +204,9 @@ internal static class WeaponInput
         var skill = definition.Kit[pressed.Value];
         var command = ".classskill " + (int)skill;
         ChatHelper.SendChatMessageOfType(em, command, ChatMessageType.Local, default);
+#if CLASSV1_DEV
         ProbeInput.Events.LogInfo($"Sent {skill.Name()} on {pressed.Value.Label()} utc={System.DateTime.UtcNow:O} bind={key} chatPanelOpen={chat?.IsChatOpen}.");
+#endif
     }
 
     internal static string? OpenViewName<T>() where T : Behaviour

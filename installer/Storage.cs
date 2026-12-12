@@ -63,6 +63,9 @@ namespace ClassSetup
     {
         public int Format {get;set;}
         public string RoleName {get;set;}
+        // Before edition selection, all managed installations included diagnostics.
+        public bool? DiagnosticsEnabled {get;set;}
+        internal bool IsDev {get{return DiagnosticsEnabled ?? (RoleName != null);}}
         public List<InstalledFile> Files {get;set;}
     }
     public sealed class Change

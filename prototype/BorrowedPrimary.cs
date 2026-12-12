@@ -20,6 +20,7 @@ public static class BorrowedPrimary
             return false;
         ClassProbe.Events.LogInfo("Verified native Slasher and Reaper primary prefabs in the test world.");
         NativePrimarySlot.Resolve();
+#if CLASSV1_DEV
         NativePrimarySlot.InspectJavelin(world, prefabs);
         if (ClassProbe.TracePlaytests)
         {
@@ -27,9 +28,11 @@ public static class BorrowedPrimary
             WeaponTierAudit.Read(world.EntityManager, prefabs);
             HarvestTrial.CheckTemplate(world.EntityManager, prefabs);
         }
+#endif
         return true;
     }
 
+#if CLASSV1_DEV
     [Command("classprimary", adminOnly: true, description: "Try one Slasher basic attack with the Iron Reaper equipped.")]
     public static void Request(ChatCommandContext ctx, bool first = false)
     {
@@ -63,4 +66,5 @@ public static class BorrowedPrimary
         game.ForceCastAbilityGroup(who, Slashers);
         ClassProbe.Events.LogInfo(FormattableString.Invariant($"PrimaryDispatched time={now:F4} actor={who.Index} mappedGroup={group.Index}:{group.Version} remaining={remaining:F4}"));
     }
+#endif
 }

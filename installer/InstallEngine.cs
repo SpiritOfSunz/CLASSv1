@@ -93,7 +93,7 @@ namespace ClassSetup
                 }
             }
         }
-        internal string Run(string directory,Role role,bool uninstall,Action<string> progress)
+        internal string Run(string directory,Role role,bool uninstall,bool dev,Action<string> progress)
         {
             string root=Validate(directory,role);
             string id=Packages.Digest(Packages.Utf8.GetBytes(root.ToUpperInvariant()));
@@ -105,7 +105,7 @@ namespace ClassSetup
                     var db=new Storage(root,packages);
                     db.Recover();
                     var old=db.Read();
-                    try {return Execute(db,old,role,uninstall,progress);}
+                    try {return Execute(db,old,role,uninstall,dev,progress);}
                     catch {
                         if(!File.Exists(db.Full(Storage.Folder+"/pending.json"))) db.Clean(db.Read(),new string[0]);
                         throw;
@@ -113,10 +113,10 @@ namespace ClassSetup
                 } finally {gate.ReleaseMutex();}
             }
         }
-        private string Execute(Storage db,Receipt old,Role role,bool uninstall,Action<string> progress)
+        private string Execute(Storage db,Receipt old,Role role,bool uninstall,bool dev,Action<string> progress)
         {
             if(uninstall && old.RoleName==null) throw new IOException("This folder has no CLASSv1 installation managed by this installer.");
-            var next=new Receipt{Format=1,RoleName=role.ToString(),Files=new List<InstalledFile>()};
+            var next=new Receipt{Format=1,RoleName=role.ToString(),DiagnosticsEnabled=dev,Files=new List<InstalledFile>()};
             var oldFiles=old.Files.ToDictionary(f=>f.Path,Packages.IgnoreCase);
             var claimed=new HashSet<string>(Packages.IgnoreCase);
             var installedPlugins=Plugins(db.Root).ToList();
@@ -125,7 +125,7 @@ namespace ClassSetup
             if(!uninstall) {
                 if(role==Role.Host && !File.Exists(Path.Combine(db.Root,@"VRising_Server\VRisingServer.exe")))
                     throw new IOException("The bundled VRising_Server folder is missing. Verify V Rising's files in Steam first.");
-                var payload=packages.Payload(role,progress);
+                var payload=packages.Payload(role,dev,progress);
                 progress("Checking the game folder and preparing files...");
                 foreach(var a in packages.Assets.Where(x=>Packages.Included(x.Group,role))) {
                     string path=a.Path;

@@ -208,12 +208,12 @@ internal static class SlasherComparison
                     int source = Prefab(em, hit.Source);
                     if (source is SweepHit or SweepMelee)
                     {
-                        WatchSweepTarget(em, PlayerOwner(em, hit.Source), hit.Entity, time);
+                        WatchSweepTarget(em, HarvestTrial.PlayerOwner(em, hit.Source), hit.Entity, time);
                         continue;
                     }
                     int step = HitStep(source);
                     if (step == 0) continue;
-                    var actor = PlayerOwner(em, hit.Source);
+                    var actor = HarvestTrial.PlayerOwner(em, hit.Source);
                     if (actor == Entity.Null) continue;
                     ClassProbe.Events.LogInfo(FormattableString.Invariant(
                         $"SlasherContact time={time:F4} actor={actor.Index} heldOnHit={ClassProbe.HeldItem(em, actor)} hitStep={step} target={hit.Entity.Index}:{hit.Entity.Version} targetPrefab={Prefab(em, hit.Entity)}"));
@@ -251,8 +251,8 @@ internal static class SlasherComparison
                 bool tendon = source == TendonSwingHit || effect == TendonSwingHit;
                 bool otherDamage = step == 0 && !primary && !ambush && !sweep && !tendon;
                 if (otherDamage && Javelins.Count == 0) continue;
-                var actor = PlayerOwner(em, hit.Source);
-                if (actor == Entity.Null) actor = PlayerOwner(em, hit.StatChangeEntity);
+                var actor = HarvestTrial.PlayerOwner(em, hit.Source);
+                if (actor == Entity.Null) actor = HarvestTrial.PlayerOwner(em, hit.StatChangeEntity);
                 if (actor == Entity.Null) continue;
                 int held = ClassProbe.HeldItem(em, actor);
                 foreach (var trace in Javelins)
@@ -311,14 +311,4 @@ internal static class SlasherComparison
     // AB_Vampire_Slashers_Primary_MeleeAttack_Hit01, Hit02 and Hit03.
     private static int HitStep(int prefab) => prefab switch { 575476860 => 1, -916190530 => 2, -130408903 => 3, _ => 0 };
 
-    internal static Entity PlayerOwner(EntityManager em, Entity entity)
-    {
-        for (int depth = 0; depth < 4 && em.Exists(entity); depth++)
-        {
-            if (em.HasComponent<PlayerCharacter>(entity)) return entity;
-            if (!em.HasComponent<EntityOwner>(entity)) break;
-            entity = em.GetComponentData<EntityOwner>(entity).Owner;
-        }
-        return Entity.Null;
-    }
 }

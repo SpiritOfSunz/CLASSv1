@@ -1,6 +1,20 @@
-Required Notice: Copyright 2026 SpiritOfSunz (https://github.com/SpiritOfSunz/CLASSv1)
+CLASSv1 for V Rising
+Copyright 2026 SpiritOfSunz
 
-CLASSv1 original work is licensed under the PolyForm Noncommercial License 1.0.0.
-License text: https://polyformproject.org/licenses/noncommercial/1.0.0
+Beginning with version 0.17.12, SpiritOfSunz releases the original CLASSv1
+code, including the Windows installer, under the GNU Affero General Public
+License, version 3 only (SPDX-License-Identifier: AGPL-3.0-only).
 
-See prototype/CREDITS.md for third-party software and research references.
+You may redistribute and modify this software under version 3 of the GNU
+Affero General Public License as published by the Free Software Foundation.
+It comes WITHOUT ANY WARRANTY, including the implied warranties of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for the
+complete terms. The installer also includes the license under License and credits.
+
+Source and build instructions for this release
+https://github.com/SpiritOfSunz/CLASSv1/tree/v0.17.12
+https://github.com/SpiritOfSunz/CLASSv1/blob/v0.17.12/BUILDING.md
+
+Earlier releases retain the terms under which they were distributed.
+V Rising, separately installed dependencies and third-party assets keep
+their own terms. See prototype/CREDITS.md and THIRD_PARTY_NOTICES.md.

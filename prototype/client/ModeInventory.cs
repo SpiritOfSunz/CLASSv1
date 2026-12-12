@@ -28,7 +28,10 @@ internal static class ModeInventory
     private static readonly TextMeshProUGUI?[] counts = new TextMeshProUGUI?[CombatHotbar.Count];
     private static TextMeshProUGUI? detailsLabel;
     private static int paintedRevision = -1;
-    private static double openedAt, retryArtAt = double.PositiveInfinity;
+    private static double retryArtAt = double.PositiveInfinity;
+#if CLASSV1_DEV
+    private static double openedAt;
+#endif
     private const float Scale = .60f;
     internal static bool Manipulating => draggedTile != null || picker != null;
 
@@ -70,7 +73,9 @@ internal static class ModeInventory
     {
         if (grid != null && __instance.ActionSlotsParent != null && __instance.ActionSlotsParent.transform == grid)
         {
+#if CLASSV1_DEV
             ProbeInput.Events.LogInfo($"Equipment inventory closed after {Time.realtimeSinceStartupAsDouble - openedAt:0.0}s.");
+#endif
             Clear();
         }
     }
@@ -144,8 +149,10 @@ internal static class ModeInventory
                 else if (pointer?.button == PointerEventData.InputButton.Left) Choose(slot);
             });
         }
+#if CLASSV1_DEV
         openedAt = Time.realtimeSinceStartupAsDouble;
         ProbeInput.Events.LogInfo($"Equipment inventory shows Harvest and Combat rows, eight slots each (native entries={stock.Length}).");
+#endif
         return true;
     }
 

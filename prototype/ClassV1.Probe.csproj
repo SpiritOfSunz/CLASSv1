@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="ClassProbe.cs" />
+    <Compile Include="shared/PlaytestLog.cs" />
     <Compile Include="PrivateHostReady.cs" />
     <Compile Include="shared/HostReadySignal.cs" />
     <Compile Include="CombatInventory.cs" />
@@ -28,17 +29,17 @@
     <Compile Include="HarvestYieldRecovery.cs" />
     <Compile Include="HarvestCastGate.cs" />
     <Compile Include="HarvestDeathTrace.cs" />
-    <Compile Include="WeaponTierAudit.cs" />
+    <Compile Include="WeaponTierAudit.cs" Condition="'$(Configuration)' != 'Retail'" />
     <Compile Include="SeparateKey.cs" />
     <Compile Include="BorrowedPrimary.cs" />
     <Compile Include="BorrowedWeaponEffects.cs" />
     <Compile Include="NativePrimarySlot.cs" />
-    <Compile Include="SlasherComparison.cs" />
-    <Compile Include="AmbushControlTrace.cs" />
-    <Compile Include="SweepingStrikeTrace.cs" />
+    <Compile Include="SlasherComparison.cs" Condition="'$(Configuration)' != 'Retail'" />
+    <Compile Include="AmbushControlTrace.cs" Condition="'$(Configuration)' != 'Retail'" />
+    <Compile Include="SweepingStrikeTrace.cs" Condition="'$(Configuration)' != 'Retail'" />
     <Compile Include="JavelinTrace.cs" />
     <Compile Include="JavelinRecall.cs" />
-    <Compile Include="JavelinRecastCondition.cs" />
+    <Compile Include="JavelinRecastCondition.cs" Condition="'$(Configuration)' != 'Retail'" />
     <Compile Include="shared/CooldownSnapshot.cs" />
     <Compile Include="shared/ClassModeState.cs" />
     <Compile Include="shared/ResourceImpacts.cs" />

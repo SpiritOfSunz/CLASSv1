@@ -13,10 +13,11 @@ namespace ClassV1.Probe;
 public static class NativePrimarySlot
 {
     private const int CamouflageBuff = 252363754;
+    private static int slot = -1;
+#if CLASSV1_DEV
     private static readonly Dictionary<ulong, int> TrialWeaponE = new();
     private static readonly HashSet<ulong> JavelinTesters = new();
     private static bool javelinReady;
-    private static int slot = -1;
 
     [Command("classambush", adminOnly: true, description: "Enable or disable the Iron Reaper E/RMB ambush trial for your next equip.")]
     public static void SetAmbushTrial(ChatCommandContext ctx, bool enabled = true)
@@ -111,6 +112,7 @@ public static class NativePrimarySlot
         foreach (var row in em.GetBuffer<ReplaceAbilityOnSlotBuff>(buff, true))
             ClassProbe.Events.LogInfo($"Camouflage prefab slot={row.Slot} from={row.ReplaceGroupId.GuidHash} to={row.NewGroupId.GuidHash} priority={row.Priority}.");
     }
+#endif
 
     internal static void Resolve()
     {
@@ -158,6 +160,7 @@ public static class NativePrimarySlot
         if (!special && (!WeaponClasses.TryEquipment(em.World, held, out var equip) || equip.BuffGuid.GuidHash != id)) return;
         if (id == JavelinTrace.RecastBuff)
         {
+#if CLASSV1_DEV
             var user = em.GetComponentData<PlayerCharacter>(who).UserEntity;
             if (!em.Exists(user) || !em.HasComponent<User>(user) || !JavelinTesters.Contains(em.GetComponentData<User>(user).PlatformId)) return;
             var rows = em.GetBuffer<ReplaceAbilityOnSlotBuff>(carrier);
@@ -168,6 +171,7 @@ public static class NativePrimarySlot
                 rows[i] = row;
                 ClassProbe.Events.LogInfo($"Javelin recast condition applied to Iron Reaper actor={who.Index} buff={carrier.Index}:{carrier.Version}.");
             }
+#endif
             return;
         }
         var slots = em.GetBuffer<AbilityGroupSlotBuffer>(who);
@@ -178,7 +182,9 @@ public static class NativePrimarySlot
             SetAmbushSlot(replacements, who);
             return;
         }
+#if CLASSV1_DEV
         if (definition == WeaponClasses.GraveWarden) ApplyLegacyTrials(em, who, id, replacements);
+#endif
         bool suppliesMainPrimary = false;
         foreach (var row in replacements)
         {
@@ -192,6 +198,7 @@ public static class NativePrimarySlot
         ClassProbe.Events.LogInfo($"Native {definition.Secondary} Secondary installed on slot {slot} for {definition.Title}, actor {who.Index}.");
     }
 
+#if CLASSV1_DEV
     private static void ApplyLegacyTrials(EntityManager em, Entity who, int id, DynamicBuffer<ReplaceAbilityOnSlotBuff> replacements)
     {
         int selectedQ = ClassProbe.TendonSwing, selectedE = ClassProbe.HowlingReaper;
@@ -220,6 +227,7 @@ public static class NativePrimarySlot
             ClassProbe.Events.LogInfo($"Reaper weapon trial actor={who.Index} carrier={id} slot={row.Slot} group={selected}.");
         }
     }
+#endif
 
     private static void SetAmbushSlot(DynamicBuffer<ReplaceAbilityOnSlotBuff> rows, Entity who)
     {
@@ -236,9 +244,11 @@ public static class NativePrimarySlot
     }
 }
 
+#if CLASSV1_DEV
 [HarmonyPatch(typeof(World), nameof(World.Dispose), new System.Type[] { })]
 internal static class JavelinWorldCleanup
 {
     [HarmonyPostfix]
     private static void Postfix(World __instance) => JavelinRecastCondition.Release(__instance);
 }
+#endif

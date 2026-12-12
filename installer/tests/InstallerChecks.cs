@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -14,11 +15,11 @@ internal static class InstallerChecks
     private static object New(string n,params object[] args) {
         return Activator.CreateInstance(T(n),BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public,null,args,null);
     }
-    internal static string Run(string path,string role,bool remove) {
+    internal static string Run(string path,string role,bool remove,bool dev=false) {
         var engine=New("InstallEngine",New("Packages",cache));
         try {
             return (string)T("InstallEngine").GetMethod("Run",BindingFlags.NonPublic|BindingFlags.Instance)
-                .Invoke(engine,new object[]{path,Enum.Parse(T("Role"),role),remove,(Action<string>)Console.WriteLine});
+                .Invoke(engine,new object[]{path,Enum.Parse(T("Role"),role),remove,dev,(Action<string>)Console.WriteLine});
         } catch(TargetInvocationException ex) {throw ex.InnerException;}
     }
     private const string Client="BepInEx/plugins/CLASSv1-Input/ClassV1.Input.dll",Server="BepInEx/plugins/CLASSv1-Server/ClassV1.Probe.dll",
@@ -38,12 +39,122 @@ internal static class InstallerChecks
         bool failed=false;try{op();}catch(IOException){failed=true;}catch(UnauthorizedAccessException){failed=true;}
         Check(failed,"Expected a rejected operation");
     }
+    private static string Report(string game, string role, string target)
+    {
+        try {
+            return (string)T("Diagnostics").GetMethod("Export", BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new object[]{game, Enum.Parse(T("Role"), role), Path.Combine(root,"unity"), target});
+        } catch(TargetInvocationException ex) { throw ex.InnerException; }
+    }
+    private static string ReadEntry(ZipArchive zip, string path)
+    {
+        var entry=zip.GetEntry(path);
+        Check(entry!=null,"Expected "+path);
+        using(var reader=new StreamReader(entry.Open())) return reader.ReadToEnd();
+    }
+    private static void CheckReports(string game, string dedicated)
+    {
+        var archive=Path.Combine(root,"playtest.zip");
+        File.WriteAllText(archive,"existing file");
+        ExpectFailure(()=>Report(game,"Guest",archive));
+        Check(File.ReadAllText(archive)=="existing file","Missing logs must preserve an existing file");
+        const string path="BepInEx/LogOutput.log";
+        const string timing="[Info   :CLASSv1 extra weapon key] FrameTiming ";
+        const string fields=" meanMs=4.00 worstMs=35.60 modHudMsPerFrame=0.015 modVisualMsPerFrame=0.005 visualSamples=12 renderOverrides=10\n";
+        const string log="[Info   :   BepInEx] Loading [CLASSv1 extra weapon key 0.17.7]\n"+
+            timing+"Harvest fps=250.0"+fields+timing+"Combat fps=175.0"+fields+timing+"Combat fps=125.0"+fields+
+            timing+"Harvest fps=invalid\n"+
+            "[Error  :CLASSv1 extra weapon key] System.InvalidOperationException: token=PRIVATE\n"+
+            @"  at ClassV1.Input.HudTicker.Update() in C:\Users\PRIVATE\file.cs:line 45"+"\n"+
+            "[Info   :CLASSv1 extra weapon key] Sent Javelin on Weapon Skill 5 utc=2026-12-11T20:00:00.000Z bind=PRIVATE\n";
+        Write(game,path,log);
+        Write(game,"BepInEx_Server/LogOutput.log","[Info   :CLASSv1 weapon probe] ClassMode actor=Entity(123:1) combat=True time=505.2\n");
+        Write(game,"VERSION","VRising: v1.1.13.0-r99712-b17 (202605251526)");
+        Write(root,"unity/VRising/Player.log","processorType: Example CPU\nsystemMemorySize: 8192\n"+
+            "graphicsDeviceName: Example GPU\nSetResolution 1920, 1080, fullScreenMode FullScreenWindow\n"+
+            "password: PRIVATE\nChat: PRIVATE 76561111111111111 192.168.1.1\n");
+        Write(root,"unity/VRising/Player-server.log","System.TimeoutException: PRIVATE\n");
+        Write(root,"unity/VRising/Player-prev.log","System.PreviousSessionException: PRIVATE\n");
+        Write(game,"BepInEx/ErrorLog.log","PRIVATE");
+        using (File.Open(Path.Combine(game,"BepInEx/ErrorLog.log"),FileMode.Open,FileAccess.Read,FileShare.None)) {
+            Check(Report(game,"Guest",archive).Contains("3 FPS samples"),"Recognized sample count");
+        }
+        using(var zip=ZipFile.OpenRead(archive)) {
+            string summary=ReadEntry(zip,"Summary.txt");
+            Check(summary.Contains("150.0 FPS") && summary.Contains("250.0 FPS") &&
+                summary.Contains("unreadable or locked") && summary.Contains("Example GPU") &&
+                summary.Contains("1920 x 1080") && summary.Contains("0.17.7"),"FPS and hardware summary");
+            string csv=ReadEntry(zip,"FrameTiming.csv");
+            Check(csv.Contains("1,Harvest,250.0") && csv.Contains("3,Combat,125.0"),"Ordered frame samples");
+            string client=ReadEntry(zip,"client/LogOutput.log");
+            Check(client.Contains("System.InvalidOperationException") && client.Contains("HudTicker.Update") &&
+                client.Contains("Sent Javelin"),"Error and skill context");
+            Check(!zip.Entries.Any(e=>e.FullName.Contains("server")),"Guest excludes private host data");
+            foreach(var entry in zip.Entries) {
+                string data=ReadEntry(zip,entry.FullName);
+                Check(!data.Contains("PRIVATE") && !data.Contains("76561111111111111") &&
+                    !data.Contains("192.168.1.1") && !data.Contains("PreviousSessionException"),"Filtered personal fields");
+            }
+        }
+        Report(game,"Host",archive);
+        using(var zip=ZipFile.OpenRead(archive)) {
+            Check(ReadEntry(zip,"private-server/LogOutput.log").Contains("ClassMode combat=True"),"Host mod events");
+            Check(ReadEntry(zip,"private-server/Player-server.log").Contains("TimeoutException"),"Host runtime events");
+        }
+        Write(dedicated,path,"[Info   :   BepInEx] Loading [CLASSv1 weapon probe 0.17.10]\n");
+        Report(dedicated,"Server",archive);
+        using(var zip=ZipFile.OpenRead(archive)) {
+            Check(ReadEntry(zip,"dedicated-server/LogOutput.log").Contains("0.17.10") &&
+                zip.GetEntry("FrameTiming.csv")==null && !ReadEntry(zip,"Summary.txt").Contains("Example CPU"),"Dedicated only");
+        }
+        Check(File.ReadAllText(Path.Combine(game,path))==log,"Source log left intact");
+        Console.WriteLine("PASS diagnostic ZIP contents, roles, timing, filtering, locked and missing sources, safe replacement.");
+    }
+    private static byte[] Resource(string name)
+    {
+        using(var stream=assembly.GetManifestResourceStream(name))
+        using(var copy=new MemoryStream()) {
+            if(stream==null)throw new Exception("Missing resource "+name);
+            stream.CopyTo(copy);
+            return copy.ToArray();
+        }
+    }
+
+    private static void CheckEdition(string game, string role, bool dev)
+    {
+        var plugins=new System.Collections.Generic.Dictionary<string,string> {
+            {Client,"client"},{Server,"server"},{"BepInEx/plugins/StrafeFollow/StrafeFollow.dll","follow"}
+        };
+        foreach(var pair in plugins) {
+            if(pair.Key==Server ? role=="Guest" : role=="Server")continue;
+            byte[] actual=File.ReadAllBytes(Path.Combine(game,pair.Key));
+            Check(actual.SequenceEqual(Resource((dev?"dev-":"")+pair.Value)),role+" installed "+pair.Value);
+            Check(!actual.SequenceEqual(Resource((dev?"":"dev-")+pair.Value)),pair.Value+" has distinct editions");
+        }
+        using(var form=(Form)New("SetupWindow",New("Packages",cache))) {
+            var controls=form.Controls.Cast<Control>().ToList();
+            controls.OfType<ComboBox>().Single().SelectedIndex=(int)Enum.Parse(T("Role"),role);
+            controls.OfType<TextBox>().Single().Text=game;
+            Check(controls.OfType<RadioButton>().Single(b=>b.Checked).Text==(dev?"Dev installer":"Retail version"),"Remember edition");
+            Check(controls.OfType<Button>().Single(b=>b.Text.StartsWith("Export Diagnostics")).Enabled==dev,"Export tracks installed edition");
+            controls.OfType<RadioButton>().Single(b=>!b.Checked).Checked=true;
+            Check(controls.OfType<Button>().Any(b=>b.Text==(dev?"Switch to Retail":"Switch to Dev")),"Edition switch");
+        }
+    }
+
     private static void Tests() {
         var host=Fixture("host",false);
         const string cfg="[Bindings]\r\nSecondary = Mouse1\r\n[Connection]\r\nEnablePrivateGame = false\r\n";
         Write(host,Config,cfg);Write(host,"VRising_Server/doorstop_config.ini","custom server settings");
         Write(host,"private-save.save.gz","sentinel save");
         Run(host,"Host",false);
+        CheckEdition(host,"Host",false);
+        Run(host,"Host",false,true);
+        CheckEdition(host,"Host",true);
+        Run(host,"Host",false,false);
+        CheckEdition(host,"Host",false);
+        Check(Encoding.UTF8.GetString(Resource("notice")).Contains("AGPL-3.0-only") &&
+            Encoding.UTF8.GetString(Resource("license")).Contains("GNU AFFERO GENERAL PUBLIC LICENSE"),"Bundled license");
         foreach(string f in new[]{Client,Server,VCF,Fix,Cam,"BepInEx/plugins/StrafeFollow/StrafeFollow.dll","winhttp.dll","BepInEx/core/BepInEx.Unity.IL2CPP.dll","dotnet/coreclr.dll"})
             Check(File.Exists(Path.Combine(host,f)),"Missing host file "+f);
         string config=Path.Combine(host,Config);
@@ -68,6 +179,9 @@ internal static class InstallerChecks
         Check(File.ReadAllText(Path.Combine(host,"private-save.save.gz"))=="sentinel save","save preservation");
 
         var dedicated=Fixture("server",true);Run(dedicated,"Server",false);
+        CheckEdition(dedicated,"Server",false);
+        Run(dedicated,"Server",false,true);
+        CheckEdition(dedicated,"Server",true);
         Check(File.Exists(Path.Combine(dedicated,Server)) && File.Exists(Path.Combine(dedicated,VCF)) &&
             !File.Exists(Path.Combine(dedicated,"BepInEx/plugins/StrafeFollow/StrafeFollow.dll")) && !File.Exists(Path.Combine(dedicated,Client)) && !File.Exists(Path.Combine(dedicated,Cam)) &&
             !File.Exists(Path.Combine(dedicated,Fix)) && !File.Exists(Path.Combine(dedicated,Config)),"dedicated role");
@@ -93,6 +207,7 @@ internal static class InstallerChecks
             !File.Exists(Path.Combine(rollback,"CLASSv1.Setup/installed.json")),"rolled back partial install");
 
         var fresh=Fixture("guest",false);
+        CheckReports(fresh,dedicated);
         using(var form=(Form)New("SetupWindow",New("Packages",cache))){
             var controls=form.Controls.Cast<Control>().ToList();
             var modes=controls.OfType<ComboBox>().Single();
@@ -104,8 +219,21 @@ internal static class InstallerChecks
             Check(!explanation.Text.Contains("first private launch"),"guest role does not show server preparation");
             controls.OfType<TextBox>().Single().Text=fresh;
             Check(controls.OfType<Button>().Any(b=>b.Text=="Install"&&b.Enabled),"Install button");
+            Check(controls.OfType<RadioButton>().Single(b=>b.Checked).Text=="Retail version","Fresh default");
+            controls.OfType<RadioButton>().Single(b=>b.Text=="Dev installer").Checked=true;
+            Check(controls.OfType<Button>().Any(b=>b.Text.StartsWith("Export Diagnostics")&&b.Enabled),"Export on a manual Dev installation");
         }
         Run(fresh,"Guest",false);
+        CheckEdition(fresh,"Guest",false);
+        Run(fresh,"Guest",false,true);
+        CheckEdition(fresh,"Guest",true);
+        var receipt=Path.Combine(fresh,"CLASSv1.Setup/installed.json");
+        string current=File.ReadAllText(receipt);
+        string legacy=current.Replace("\"DiagnosticsEnabled\":true,","");
+        Check(legacy!=current,"Old receipt fixture");
+        File.WriteAllText(receipt,legacy);
+        CheckEdition(fresh,"Guest",true);
+        Console.WriteLine("PASS Retail and Dev payloads and menus for all three roles, migration and edition changes.");
         using(var form=(Form)New("SetupWindow",New("Packages",cache))){
             var controls=form.Controls.Cast<Control>().ToList();
             controls.OfType<ComboBox>().Single().SelectedIndex=1;

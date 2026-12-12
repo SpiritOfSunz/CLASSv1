@@ -2,7 +2,11 @@
 
 Turn your equipped weapon into one of 14 classes. Gather with any weapon in Harvest Mode, then switch to Combat Mode to lock in your class. Each class combines three weapon families and unlocks abilities as the equipped weapon progresses.
 
-**[Download the published v0.17.10 installer](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.10/CLASSv1-Setup.exe)** · [v0.17.10 release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.10) · [Installation and uninstall guide](installer/README.md)
+**[Download the published v0.17.12 installer](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.12/CLASSv1-Setup.exe)** · [v0.17.12 release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.12) · [Installation and uninstall guide](installer/README.md)
+
+One Windows installer offers two editions for every role. **Retail version** is the default for fresh installs and omits CLASSv1 logging and diagnostics. **Dev installer** enables performance logging and local report export. Earlier installations managed by Setup start on Dev. Reopen Setup to switch editions without losing keybinds or saves.
+
+For a playtest, select Dev before playing. Close the game and click **Export Diagnostics** in Setup before the next launch. Review the ZIP before sharing it privately. Setup sends nothing automatically. [Report contents and instructions](installer/README.md#export-a-playtest-report-with-dev)
 
 ## Play with friends
 
@@ -51,9 +55,9 @@ Weapon Skills 3 and 4 come from the secondary weapon. Weapon Skills 5 and 6 come
 
 ## Playtest status
 
-Version 0.17.10 is a Windows prerelease. The server requires administrator privileges for equipment grants and prototype commands. Players can use class abilities, inventory and HUD controls with ordinary permissions. The Windows installer is unsigned.
+Version 0.17.12 is a Windows prerelease. The server requires administrator privileges for equipment grants and Dev prototype commands. Players can use class abilities, inventory and HUD controls with ordinary permissions. The Windows installer is unsigned.
 
-The installer was tested with a local private world and with a separate Join Only client connecting to a dedicated server over Steam IPv4 on the same PC. An internet invite between two different PCs remains a playtest. Report issues with the install role, class, weapon tier, and what happened. [Issue tracker](https://github.com/SpiritOfSunz/CLASSv1/issues)
+Automated checks cover both editions and all three installer roles. Earlier versions were tested with a local private world and with a separate Join Only client connecting to a dedicated server over Steam IPv4 on the same PC. An internet invite between two different PCs remains a playtest. Report issues with the install role, class, weapon tier, and what happened. [Issue tracker](https://github.com/SpiritOfSunz/CLASSv1/issues)
 
 ## Development and credits
 
@@ -61,4 +65,4 @@ The client handles controls, HUD and weapon presentation. The server enforces cl
 
 SpiritOfSunz designed the classes and directed playtests. OpenAI Codex assisted with implementation and testing. Stunlock Studios created V Rising. The installer obtains BepInExPack from the BepInEx team, RetroCamera from zfolmt, VampireCommandFramework from deca, and ServerLaunchFix from Mythic. The credits identify the upstream mods consulted and their licenses. [Project credits and references](prototype/CREDITS.md) · [Dependency versions and checksums](installer/Dependencies.tsv)
 
-CLASSv1’s original work is available under the **PolyForm Noncommercial License 1.0.0**. You can play, modify, and share it for noncommercial purposes under those terms. Third-party software and game assets retain their respective licenses. [License](LICENSE) · [Required notice](NOTICE)
+Starting with v0.17.12, the original CLASSv1 code and installer are available under the **GNU Affero General Public License version 3 only (AGPL-3.0-only)**. Earlier versions retain their original terms. Third-party software and assets keep their own terms, including the noncommercial conditions on portions of RetroCamera. [License](LICENSE) · [Source and notice](NOTICE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

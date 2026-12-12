@@ -14,10 +14,12 @@ namespace ClassV1.Probe;
 
 public static partial class HarvestTrial
 {
+    private static double nextExpiryCheck;
+#if CLASSV1_DEV
     private const float TreeRadius = 12f;
     private static readonly double[] AfterDeathSeconds = { 0, 0.25, 1, 3 };
     private static readonly List<(Entity Actor, Trial Trial, double Until)> Closing = new();
-    private static double nextExpiryCheck, nextFallSample = double.PositiveInfinity;
+    private static double nextFallSample = double.PositiveInfinity;
 
     private sealed class TreeTrace
     {
@@ -70,27 +72,34 @@ public static partial class HarvestTrial
         foreach (var pair in Active) yield return pair;
         foreach (var entry in Closing) yield return new(entry.Actor, entry.Trial);
     }
+    private static bool HasPendingFalls => Closing.Count != 0;
+#else
+    private static bool HasPendingFalls => false;
+#endif
 
     // The native query selects dead, unhandled resource nodes. Its drops can be
     // queued for later playback, so also measure on subsequent server ticks.
     [HarmonyPrefix, HarmonyPatch(typeof(YieldResourcesSystem_Dead), nameof(YieldResourcesSystem_Dead.OnUpdate))]
     private static void BeforeDeathYield(YieldResourcesSystem_Dead __instance)
     {
-        if (Active.Count == 0 && Closing.Count == 0 && !impacts.Any) return;
+        if (Active.Count == 0 && !HasPendingFalls && !impacts.Any) return;
         var world = __instance.World;
         CheckWorld(world);
         var query = __instance._Query;
         if (query.IsEmptyIgnoreFilter) return;
         var em = __instance.EntityManager;
+#if CLASSV1_DEV
         var game = world.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager();
+#endif
         var nodes = query.ToEntityArray(Allocator.Temp);
         try
         {
             foreach (var target in nodes)
             {
                 var dead = em.GetComponentData<Dead>(target);
-                var owner = SlasherComparison.PlayerOwner(em, dead.Killer);
-                if (owner == Entity.Null) owner = SlasherComparison.PlayerOwner(em, dead.KillerSource);
+                var owner = PlayerOwner(em, dead.Killer);
+                if (owner == Entity.Null) owner = PlayerOwner(em, dead.KillerSource);
+#if CLASSV1_DEV
                 foreach (var (actor, trial) in Observers())
                 {
                     if (!trial.Targets.TryGetValue(target, out var tree) || tree.SeenByYieldSystem) continue;
@@ -103,6 +112,7 @@ public static partial class HarvestTrial
                     ClassProbe.Events.LogInfo($"HarvestDeathYield actor={actor} target={target} killer={dead.Killer} source={dead.KillerSource} playerOwner={owner} timeOfDeath={dead.ServerTimeOfDeath:F3} item={tree.Item.GuidHash} remaining={remaining}");
                     SampleTree(em, game, actor, target, tree, "before-native-death-yield", game.ServerTime);
                 }
+#endif
                 if (impacts.WasCombat(target, owner, dead.KillerSource, dead.ServerTimeOfDeath))
                     SuppressDeathYield(em, target, owner);
             }
@@ -117,8 +127,10 @@ public static partial class HarvestTrial
     {
         // This is the dead instance, immediately before its native payout job.
         var yields = em.GetBuffer<YieldResourcesOnDamageTaken>(target);
+#if CLASSV1_DEV
         foreach (var row in yields)
             ClassProbe.Events.LogInfo($"CombatNodePayout actor={killer} target={target} item={row.ItemType.GuidHash} withheld={row.Amount - row.AmountTaken}");
+#endif
         yields.Clear();
         if (!em.HasBuffer<DropTableBuffer>(target)) return;
         var tables = em.GetBuffer<DropTableBuffer>(target);
@@ -131,10 +143,10 @@ public static partial class HarvestTrial
     private static void ObserveFalls(ServerBootstrapSystem __instance)
     {
         CombatInventory.Tick(__instance.World);
-        if (Active.Count == 0 && Closing.Count == 0 && !impacts.Any) return;
+        if (Active.Count == 0 && !HasPendingFalls && !impacts.Any) return;
         var world = __instance.World;
         CheckWorld(world);
-        if (Active.Count == 0 && Closing.Count == 0 && !impacts.Any) return;
+        if (Active.Count == 0 && !HasPendingFalls && !impacts.Any) return;
         var em = __instance.EntityManager;
         var game = world.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager();
         double now = game.ServerTime;
@@ -149,11 +161,13 @@ public static partial class HarvestTrial
                     (trial.Session && trial.Block && (!em.HasComponent<Equipment>(actor) ||
                      em.GetComponentData<Equipment>(actor).WeaponSlot.SlotEntity._Entity != trial.LockedWeapon)))
                     Expired.Add(actor);
+#if CLASSV1_DEV
                 else if (trial.Session && trial.TrackYield && now - trial.Started >= WindowSeconds && now - trial.LastHit > 5)
                 {
                     if (trial.Targets.Count > 0) ResetMeasurements(em, game, actor, trial);
                     else trial.Started = now;
                 }
+#endif
             }
             foreach (var actor in Expired)
             {
@@ -173,6 +187,7 @@ public static partial class HarvestTrial
             }
             Expired.Clear();
         }
+#if CLASSV1_DEV
         for (int i = Closing.Count - 1; i >= 0; i--)
             if (Closing[i].Until < now) Closing.RemoveAt(i);
         if (now < nextFallSample) return;
@@ -204,8 +219,10 @@ public static partial class HarvestTrial
             while (!tree.Complete && elapsed >= AfterDeathSeconds[tree.Samples]);
             if (!tree.Complete) nextFallSample = System.Math.Min(nextFallSample, tree.DeathObserved.Value + AfterDeathSeconds[tree.Samples]);
         }
+#endif
     }
 
+#if CLASSV1_DEV
     private static void SampleTree(EntityManager em, ServerGameManager game, Entity actor, Entity target,
         TreeTrace tree, string stage, double now)
     {
@@ -214,4 +231,5 @@ public static partial class HarvestTrial
         ClassProbe.Events.LogInfo(System.FormattableString.Invariant(
             $"HarvestTreeSample actor={actor} target={target} item={tree.Item.GuidHash} block={tree.Block} stage={stage} time={now:F3} sinceFall={now - tree.DeathObserved:F3} hit={tree.Hits} yieldSystemSeen={tree.SeenByYieldSystem} ground={ground} sinceFirstGround={ground - tree.FirstGround} sinceLastHitGround={ground - tree.BeforeHitGround} inventory={inventory} sinceLastHitInventory={inventory - tree.BeforeHitInventory}"));
     }
+#endif
 }

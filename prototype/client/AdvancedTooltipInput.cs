@@ -19,7 +19,9 @@ internal static class AdvancedTooltipInput
     private static InputAction? action;
     private static TooltipGesture gesture;
     private static bool rightAltBound;
+#if CLASSV1_DEV
     private static string? reportedPaths;
+#endif
     private static DateTime settingsStamp;
     private static string? diskOverrides;
     private static bool bindingsDirty = true;
@@ -83,12 +85,14 @@ internal static class AdvancedTooltipInput
             foreach (var path in paths)
                 if (InputSystem.FindControl(path)?.TryCast<ButtonControl>() is { } button) buttons.Add(button);
             rightAltBound = paths.Contains("<Keyboard>/rightAlt");
+#if CLASSV1_DEV
             string description = string.Join(", ", paths);
             if (description != reportedPaths)
             {
                 ProbeInput.Events.LogInfo($"Advanced Tooltip controls: {description}; matched {buttons.Count}.");
                 reportedPaths = description;
             }
+#endif
             bindingsDirty = false;
         }
 
@@ -104,9 +108,13 @@ internal static class AdvancedTooltipInput
             held |= UnityEngine.Input.GetKey(KeyCode.RightAlt) || UnityEngine.Input.GetKey(KeyCode.AltGr);
             down |= UnityEngine.Input.GetKeyDown(KeyCode.RightAlt) || UnityEngine.Input.GetKeyDown(KeyCode.AltGr);
         }
+#if CLASSV1_DEV
         bool previous = Expanded;
+#endif
         gesture.Sample(held, down, now);
+#if CLASSV1_DEV
         if (previous != Expanded) ProbeInput.Events.LogInfo($"Advanced Tooltip input: {(Expanded ? "expanded" : "standard")}.");
+#endif
     }
 
     private static string? SavedOverrides()
@@ -134,7 +142,9 @@ internal static class AdvancedTooltipInput
         buttons.Clear();
         rightAltBound = false;
         bindingsDirty = true;
+#if CLASSV1_DEV
         reportedPaths = null;
+#endif
         gesture = default;
     }
 }

@@ -16,7 +16,9 @@ internal static class SlasherWeaponVisuals
 {
     private readonly record struct Change(Entity Actor, EquipmentSlot Original, ModifiableInt OriginalCycle, int DisplayCycle, PrefabGUID Donor);
     private readonly record struct Cast(Entity Actor, int Group, double Started, double EndsAt, double WaitUntil);
+#if CLASSV1_DEV
     private static readonly HashSet<(int, int)> reportedModels = new();
+#endif
     private static readonly Dictionary<int, int?> displayCycles = new();
     private static readonly List<Change> changes = new();
     private static readonly Dictionary<(int, WeaponType), PrefabGUID> counterparts = new();
@@ -74,7 +76,9 @@ internal static class SlasherWeaponVisuals
         if (active.Count == 0) return;
         var world = CombatHotbar.CurrentWorld;
         if (world == null || world.Pointer != __instance.World.Pointer) return;
+#if CLASSV1_DEV
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
         var em = world.EntityManager;
         double now = Time.realtimeSinceStartupAsDouble;
         double gameTime = double.NaN;
@@ -126,7 +130,9 @@ internal static class SlasherWeaponVisuals
             { active.RemoveAt(i); continue; }
             Present(em, actor, equipment, donor);
         }
+#if CLASSV1_DEV
         GameplayFrameTiming.VisualElapsed(start, true, changes.Count);
+#endif
     }
 
     private static bool HasVisualEffect(EntityManager em, Entity actor, int group) => group switch
@@ -194,9 +200,13 @@ internal static class SlasherWeaponVisuals
     private static void EndPass(HybridEquipmentSystem __instance)
     {
         if (changes.Count == 0) return;
+#if CLASSV1_DEV
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
         Restore(__instance.EntityManager);
+#if CLASSV1_DEV
         GameplayFrameTiming.VisualElapsed(start, false, 0);
+#endif
     }
 
     private static void Restore(EntityManager em)
@@ -215,6 +225,7 @@ internal static class SlasherWeaponVisuals
                 slot.TransmogKey = change.Original.TransmogKey;
                 equipment.WeaponSlot = slot;
                 em.SetComponentData(change.Actor, equipment);
+#if CLASSV1_DEV
                 if (!reportedModels.Contains((change.Original.SlotId.GuidHash, change.Donor.GuidHash)) &&
                     em.HasComponent<HybridModelUser>(change.Actor))
                 {
@@ -224,6 +235,7 @@ internal static class SlasherWeaponVisuals
                         reportedModels.Add((change.Original.SlotId.GuidHash, change.Donor.GuidHash)))
                         ProbeInput.Events.LogInfo($"Native weapon model attached: held={change.Original.SlotId.GuidHash} displayed={change.Donor.GuidHash}.");
                 }
+#endif
             }
         }
         finally { changes.Clear(); }
@@ -234,6 +246,8 @@ internal static class SlasherWeaponVisuals
         active.Clear();
         counterparts.Clear();
         displayCycles.Clear();
+#if CLASSV1_DEV
         reportedModels.Clear();
+#endif
     }
 }

@@ -91,7 +91,7 @@ namespace ClassSetup
                 progress("Downloading "+source[1].Replace("/", "  "));
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                 var req=(HttpWebRequest)WebRequest.Create("https://thunderstore.io/package/download/"+source[1]+"/");
-                req.UserAgent="CLASSv1-Setup/0.17.7";
+                req.UserAgent="CLASSv1-Setup/"+typeof(Packages).Assembly.GetName().Version.ToString(3);
                 req.Timeout=90000; req.ReadWriteTimeout=90000;
                 using (var response=(HttpWebResponse)req.GetResponse())
                 using (var input=response.GetResponseStream())
@@ -111,12 +111,13 @@ namespace ClassSetup
             } finally { if(File.Exists(temp)) File.Delete(temp); }
         }
 
-        internal Dictionary<string,byte[]> Payload(Role role, Action<string> progress)
+        internal Dictionary<string,byte[]> Payload(Role role, bool dev, Action<string> progress)
         {
             var files=new Dictionary<string,byte[]>(IgnoreCase);
             foreach(var group in Assets.Where(a=>Included(a.Group,role)).GroupBy(a=>a.Group)) {
                 if(!Sources.ContainsKey(group.Key)) {
-                    foreach(var a in group) files.Add(a.Path,Resource(a.Entry));
+                    string prefix = dev ? "dev-" : "";
+                    foreach(var a in group) files.Add(a.Path,Resource(prefix+a.Entry));
                     continue;
                 }
                 using(var z=ZipFile.OpenRead(Fetch(Sources[group.Key],progress))) {

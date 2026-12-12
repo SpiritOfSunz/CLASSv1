@@ -11,6 +11,7 @@ namespace ClassV1.Probe;
 internal sealed class JavelinTrace
 {
     internal const int Throw = 89236731, Recast = 210529811, RecastBuff = -1193660016;
+#if CLASSV1_DEV
     internal const double Duration = 12;
     internal readonly Entity Actor;
     internal readonly int Held;
@@ -61,4 +62,5 @@ internal sealed class JavelinTrace
 
     internal static bool KnownDamageSource(int id) =>
         id is -513489536 or -1623070578 or 1080492267 or 469216240 or 827866403 or -687991518;
+#endif
 }

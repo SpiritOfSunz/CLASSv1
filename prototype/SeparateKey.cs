@@ -150,6 +150,7 @@ public static class SeparateKey
         catch { PendingUntil.Remove(key); throw; }
     }
 
+    [System.Diagnostics.Conditional("CLASSV1_DEV")]
     private static void LogDecline(ExtraSkill skill, Entity who, string reason) =>
         ClassProbe.Events.LogInfo($"ExtraKeyDeclined utc={DateTime.UtcNow:O} skill={Name(skill)} actor={who.Index} reason={reason}");
 
@@ -326,6 +327,8 @@ internal static class WorldPreflight
         }
         SeparateKey.SampleNativeCooldowns(__instance.World);
         if (!PrimariesReady) PrimariesReady = BorrowedPrimary.CheckPrefabs(__instance.World);
+#if CLASSV1_DEV
         if (ClassProbe.TracePlaytests) SlasherComparison.SampleRecovery(__instance.World);
+#endif
     }
 }

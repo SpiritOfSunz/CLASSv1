@@ -16,8 +16,10 @@ internal static class NativeConsumableFeedback
     private sealed record Cast(Entity Actor, int Item, Entity Group, Entity Ability, double Started)
     {
         public double ReportedEnd;
+#if CLASSV1_DEV
         public string? Buffs;
         public double NextBuffSample;
+#endif
     }
 
     private static readonly List<Cast> casts = new();
@@ -59,12 +61,14 @@ internal static class NativeConsumableFeedback
         double now = world.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager().ServerTime;
         casts.RemoveAll(x => x.Actor == start.Character && x.Item == item);
         casts.Add(new(start.Character, item, start.AbilityGroup, start.Ability, now));
+#if CLASSV1_DEV
         if (ClassProbe.TracePlaytests)
         {
             FixedString512Bytes notice = $"[CLSITEMCAST] {item}";
             ServerChatUtils.SendSystemMessageToClient(em, user, ref notice);
             ClassProbe.Events.LogInfo($"Native consumable cast item={item} group={group} combat={HarvestTrial.WeaponLocked(start.Character)} utc={DateTime.UtcNow:O}");
         }
+#endif
     }
 
     internal static void Tick(World world)
@@ -85,6 +89,7 @@ internal static class NativeConsumableFeedback
                 ServerChatUtils.SendSystemMessageToClient(em, user, ref timer);
                 ClassProbe.Events.LogInfo($"Native consumable cooldown item={cast.Item} remaining={end-now:F3}");
             }
+#if CLASSV1_DEV
             // Capture the game-owned buff list around the cast for comparison with
             // the stock client's displayed rows. Other simultaneous buffs can appear.
             if (ClassProbe.TracePlaytests && now >= cast.NextBuffSample && em.HasBuffer<BuffBuffer>(cast.Actor))
@@ -101,6 +106,7 @@ internal static class NativeConsumableFeedback
                     ClassProbe.Events.LogInfo($"Native buffs around item={cast.Item} age={now-cast.Started:F2} ids=[{observed}]");
                 }
             }
+#endif
             if (now - cast.Started >= 5 && end <= now &&
                 (!em.HasComponent<AbilityBar_Shared>(cast.Actor) ||
                  !em.GetComponentData<AbilityBar_Shared>(cast.Actor).SyncedIsCasting ||

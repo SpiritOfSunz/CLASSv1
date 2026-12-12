@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly:AssemblyTitle("CLASSv1 Setup")]
 [assembly:AssemblyProduct("CLASSv1")]
 [assembly:AssemblyDescription("Host, join, or run a CLASSv1 dedicated server for V Rising")]
-[assembly:AssemblyVersion("0.17.10.0")]
-[assembly:AssemblyFileVersion("0.17.10.0")]
+[assembly:AssemblyVersion("0.17.12.0")]
+[assembly:AssemblyFileVersion("0.17.12.0")]
 
 namespace ClassSetup
 {
@@ -54,6 +54,11 @@ namespace ClassSetup
         private readonly TextBox folder=new TextBox();
         private readonly Label hint=new Label(), status=new Label();
         private readonly Button browse=new Button(), install=new Button(), uninstall=new Button(), credits=new Button();
+        private readonly Button export=new Button();
+        private readonly RadioButton retail=new RadioButton(), dev=new RadioButton();
+        private readonly Label reportHint=new Label();
+        private string loadedRoot;
+        private Role exportRole;
         private readonly ProgressBar bar=new ProgressBar();
         private bool busy;
         private readonly Packages packages;
@@ -66,8 +71,8 @@ namespace ClassSetup
         internal SetupWindow(Packages source)
         {
             packages=source;
-            Text="CLASSv1 Setup"; Font=new Font("Segoe UI",10f); BackColor=Color.White;
-            ClientSize=new Size(610,435); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
+            Text="CLASSv1 Setup 0.17.12"; Font=new Font("Segoe UI",10f); BackColor=Color.White;
+            ClientSize=new Size(610,600); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
             StartPosition=FormStartPosition.CenterScreen; AutoScaleMode=AutoScaleMode.Dpi;
             var heading=LabelAt("CLASSv1 for V Rising",24,17,550,35);
             heading.Font=new Font("Segoe UI",19f,FontStyle.Bold);
@@ -75,13 +80,22 @@ namespace ClassSetup
             Place(roleBox,26,91,558,32);roleBox.DropDownStyle=ComboBoxStyle.DropDownList;
             roleBox.Items.AddRange(new object[]{"Host & Play","Join Only","Dedicated Server"});
             Place(hint,26,129,558,44); hint.ForeColor=Color.FromArgb(54,65,78);
-            LabelAt("Steam game or dedicated server folder",26,178,550,23);
-            Place(folder,26,204,461,30);Place(browse,495,202,89,31);browse.Text="Browse…";
-            Place(status,26,251,558,79);status.ForeColor=Color.FromArgb(44,57,74);
-            Place(bar,26,334,558,8);bar.Visible=false;bar.Style=ProgressBarStyle.Marquee;
-            Place(credits,23,368,90,36);credits.Text="Credits";credits.FlatStyle=FlatStyle.Flat;credits.FlatAppearance.BorderSize=0;
-            Place(uninstall,292,368,110,36);uninstall.Text="Uninstall";
-            Place(install,411,367,173,38);install.Text="Install";install.FlatStyle=FlatStyle.Flat;
+            Place(retail,26,179,155,26);retail.Text="Retail version";retail.Checked=true;
+            Place(dev,297,179,190,26);dev.Text="Dev installer";
+            retail.Font=dev.Font=new Font(Font,FontStyle.Bold);
+            LabelAt("Play without CLASSv1 logging.",46,207,245,42).ForeColor=hint.ForeColor;
+            LabelAt("Record CLASSv1 logs and export playtest reports.",317,207,265,42).ForeColor=hint.ForeColor;
+            LabelAt("Steam game or dedicated server folder",26,255,550,23);
+            Place(folder,26,281,461,30);Place(browse,495,279,89,31);browse.Text="Browse…";
+            Place(status,26,321,558,79);status.ForeColor=Color.FromArgb(44,57,74);status.UseMnemonic=false;
+            Place(bar,26,405,558,8);bar.Visible=false;bar.Style=ProgressBarStyle.Marquee;
+            LabelAt("",26,425,558,1).BackColor=Color.FromArgb(210,218,226);
+            LabelAt("Playtest report",26,436,350,24).Font=new Font(Font,FontStyle.Bold);
+            Place(reportHint,26,461,372,60);reportHint.ForeColor=hint.ForeColor;
+            Place(export,411,453,173,38);export.Text="Export Diagnostics…";
+            Place(credits,23,531,151,36);credits.Text="License and credits";credits.FlatStyle=FlatStyle.Flat;credits.FlatAppearance.BorderSize=0;
+            Place(uninstall,292,531,110,36);uninstall.Text="Uninstall";
+            Place(install,411,530,173,38);install.Text="Install";install.FlatStyle=FlatStyle.Flat;
             install.BackColor=Color.FromArgb(33,78,107);install.ForeColor=Color.White;
             install.FlatAppearance.BorderSize=0;AcceptButton=install;
             roleBox.SelectedIndexChanged+=(s,e)=>{
@@ -91,6 +105,8 @@ namespace ClassSetup
                 RefreshState();
             };
             folder.TextChanged+=(s,e)=>RefreshState();
+            retail.CheckedChanged+=(s,e)=>{if(retail.Checked) RefreshState();};
+            dev.CheckedChanged+=(s,e)=>{if(dev.Checked) RefreshState();};
             browse.Click+=(s,e)=>{using(var chooser=new FolderBrowserDialog()){
                 chooser.Description="Select the folder containing "+(Selected==Role.Server?"VRisingServer.exe":"VRising.exe");
                 chooser.ShowNewFolderButton=false;
@@ -99,9 +115,10 @@ namespace ClassSetup
             }};
             install.Click+=async(s,e)=>await Run(false);
             uninstall.Click+=async(s,e)=>await Run(true);
-            credits.Click+=(s,e)=>{using(var win=new Form{Text="CLASSv1 credits",Size=new Size(660,460),StartPosition=FormStartPosition.CenterParent})
+            export.Click+=async(s,e)=>await ExportDiagnostics();
+            credits.Click+=(s,e)=>{using(var win=new Form{Text="CLASSv1 license, source and credits",Size=new Size(660,460),StartPosition=FormStartPosition.CenterParent})
             using(var body=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Font=Font,
-                Text=Packages.Utf8.GetString(Packages.Resource("credits")).Replace("\r\n","\n").Replace("\n",Environment.NewLine)}){
+                Text=string.Join("\n\n",new[]{"notice","third-party","credits","kenney","license"}.Select(key=>Packages.Utf8.GetString(Packages.Resource(key)))).Replace("\r\n","\n").Replace("\n",Environment.NewLine)}){
                 win.Controls.Add(body);win.ShowDialog(this);
             }};
             FormClosing+=(s,e)=>{if(busy)e.Cancel=true;};
@@ -115,41 +132,88 @@ namespace ClassSetup
         private void RefreshState()
         {
             if(busy)return;
-            uninstall.Enabled=false;install.Text="Install";install.Enabled=false;
+            uninstall.Enabled=false;install.Text="Install";install.Enabled=false;export.Enabled=false;
+            reportHint.Text="Install Dev to collect diagnostics. Reports stay on this computer until you share them.";
             try {
                 string root=InstallEngine.Validate(folder.Text,Selected);
                 var store=new Storage(root,packages);
                 var r=store.Read();
                 bool interrupted=File.Exists(store.Full(Storage.Folder+"/pending.json"));
                 bool exists=r.RoleName!=null;
+                if(!Packages.IgnoreCase.Equals(loadedRoot,root)) {
+                    loadedRoot=root;
+                    if(r.IsDev) dev.Checked=true;
+                    else retail.Checked=true;
+                }
+                exportRole=r.RoleName=="Guest"?Role.Guest:Selected;
+                export.Enabled=exists?r.IsDev:dev.Checked;
+                if(export.Enabled) reportHint.Text=exportRole==Role.Server
+                    ?"Save filtered server logs in a ZIP. Review the report before sharing."
+                    :"Save filtered logs, FPS and PC specs in a ZIP. Export after playing, before the next launch.";
                 uninstall.Enabled=exists;install.Enabled=true;
                 if(interrupted)status.Text="An interrupted installation was found. Run setup again to recover it.";
                 else if(exists) {
                     string current=new[]{"Host & Play","Join Only","Dedicated Server"}[(int)Enum.Parse(typeof(Role),r.RoleName)];
-                    status.Text="Installed here: "+current+". You can repair, change installation type, or uninstall.";
-                    install.Text=r.RoleName==Selected.ToString()?"Update / Repair":"Change installation";
+                    status.Text="Installed here: "+current+" ("+(r.IsDev?"Dev":"Retail")+").";
+                    if(r.RoleName!=Selected.ToString()) install.Text="Change installation";
+                    else if(r.IsDev!=dev.Checked) install.Text=dev.Checked?"Switch to Dev":"Switch to Retail";
+                    else install.Text="Update / Repair";
                 } else status.Text="Setup downloads the required packages from Thunderstore and checks them before installing.";
             } catch(Exception ex) {status.Text=ex.Message;}
+        }
+        private void SetBusy(bool value)
+        {
+            busy=value;
+            retail.Enabled=dev.Enabled=roleBox.Enabled=folder.Enabled=browse.Enabled=!busy;
+            bar.Visible=busy;
+            if(busy) install.Enabled=uninstall.Enabled=export.Enabled=false;
+            else RefreshState();
+        }
+        private async Task ExportDiagnostics()
+        {
+            if(busy)return;
+            string directory=folder.Text;
+            Role role=exportRole;
+            using(var dialog=new SaveFileDialog {
+                Title="Save CLASSv1 playtest report", Filter="ZIP archive (*.zip)|*.zip",
+                FileName="CLASSv1-Playtest-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".zip",
+                InitialDirectory=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                DefaultExt="zip", RestoreDirectory=true
+            }) {
+                if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+                string target=dialog.FileName;
+                SetBusy(true);
+                status.Text="Reading the latest playtest logs…";
+                string result;
+                try {
+                    result=await Task.Run(()=>Diagnostics.Export(directory,role,Diagnostics.GameLogs,target));
+                } catch(Exception ex) {
+                    result="Export failed. "+ex.Message;
+                    MessageBox.Show(this,result,"CLASSv1 diagnostics",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                } finally { SetBusy(false); }
+                status.Text=result;
+            }
         }
         private async Task Run(bool remove)
         {
             if(busy)return;
             string directory=folder.Text;Role role=Selected;
+            bool useDev=dev.Checked;
             if(remove && MessageBox.Show(this,"Remove the CLASSv1 installation from this folder?\n\n"+directory,
                 "Uninstall CLASSv1", MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
-            busy=true;roleBox.Enabled=folder.Enabled=browse.Enabled=install.Enabled=uninstall.Enabled=false;
-            bar.Visible=true;status.Text="Preparing…";
+            SetBusy(true);
+            status.Text="Preparing…";
             string result;
             try{
                 IProgress<string> p=new Progress<string>(s=>{if(busy)status.Text=s;});
-                result=await Task.Run(()=>new InstallEngine(packages).Run(directory,role,remove,p.Report));
+                result=await Task.Run(()=>new InstallEngine(packages).Run(directory,role,remove,useDev,p.Report));
             }catch(Exception ex){
                 result=ex is UnauthorizedAccessException
                     ?"Windows denied access. Close setup and use Run as administrator if your Steam folder requires it."
                     :ex.Message;
                 MessageBox.Show(this,result,"CLASSv1 Setup",MessageBoxButtons.OK,MessageBoxIcon.Warning);
             }finally{
-                busy=false;roleBox.Enabled=folder.Enabled=browse.Enabled=true;bar.Visible=false;RefreshState();
+                SetBusy(false);
             }
             status.Text=result;
         }

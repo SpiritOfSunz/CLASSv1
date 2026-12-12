@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <Configurations>Debug;Release;Retail</Configurations>
+    <Optimize Condition="'$(Configuration)' == 'Retail'">true</Optimize>
+    <DefineConstants Condition="'$(Configuration)' != 'Retail'">$(DefineConstants);CLASSV1_DEV</DefineConstants>
+  </PropertyGroup>
+</Project>

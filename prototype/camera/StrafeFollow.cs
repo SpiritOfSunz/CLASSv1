@@ -13,7 +13,7 @@ using Unity.Transforms;
 
 namespace StrafeFollow;
 
-[BepInPlugin("classv1.strafefollow", "Strafe Follow", "0.1.0")]
+[BepInPlugin("classv1.strafefollow", "Strafe Follow", "0.1.1")]
 [BepInProcess("VRising.exe")]
 public sealed unsafe class CameraPlugin : BasePlugin
 {
@@ -40,7 +40,9 @@ public sealed unsafe class CameraPlugin : BasePlugin
         var address = UnityVersionHandler.Wrap((Il2CppMethodInfo*)info).MethodPointer;
         if (address == IntPtr.Zero) throw new InvalidOperationException("The game's camera pose routine has no entry point.");
         detour = INativeDetour.CreateAndApply(address, Follow, out original);
+#if CLASSV1_DEV
         Log.LogInfo("Strafe follow attached to the client camera.");
+#endif
     }
 
     private static void SetCameraPose(TopdownCameraSystem.CameraUpdateJob* job, TopdownCameraState* state, Translation* position, Rotation* rotation, IntPtr methodInfo)

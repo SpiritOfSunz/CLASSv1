@@ -19,8 +19,10 @@ internal static class CombatHotbar
     private static readonly CombatItemRow hud = new();
     private static readonly InventoryBuffer[] snapshot = new InventoryBuffer[Count];
     private static readonly Dictionary<int, HudCountdown> itemCooldowns = new();
+#if CLASSV1_DEV
     private static double observeBuffsUntil;
     private static string? visibleBuffs;
+#endif
     private static World? world;
     private static Entity owner;
     private static bool combat;
@@ -44,7 +46,9 @@ internal static class CombatHotbar
             Send(".classitem status 0 0 0");
         }
         combat = inCombat;
+#if CLASSV1_DEV
         ObserveBuffBar(active);
+#endif
         hud.Paint(bar, combat, active);
     }
 
@@ -52,11 +56,13 @@ internal static class CombatHotbar
     {
         if (text.StartsWith("[CLSITEMCAST] ", StringComparison.Ordinal))
         {
+#if CLASSV1_DEV
             if (active.Pointer == world?.Pointer)
             {
                 observeBuffsUntil = Time.realtimeSinceStartupAsDouble + 5;
                 visibleBuffs = null;
             }
+#endif
             return true;
         }
         if (text.StartsWith("[CLSITEMCD] ", StringComparison.Ordinal))
@@ -99,6 +105,7 @@ internal static class CombatHotbar
     internal static double Cooldown(int item) => itemCooldowns.TryGetValue(item, out var timer)
         ? timer.Remaining(Time.realtimeSinceStartupAsDouble) : 0;
 
+#if CLASSV1_DEV
     private static void ObserveBuffBar(World active)
     {
         if (Time.realtimeSinceStartupAsDouble >= observeBuffsUntil) return;
@@ -112,6 +119,7 @@ internal static class CombatHotbar
         visibleBuffs = current;
         ProbeInput.Events.LogInfo($"Stock buff bar after consumable: [{current}] utc={DateTime.UtcNow:O}");
     }
+#endif
 
     private static void Send(string command) =>
         ChatHelper.SendChatMessageOfType(world!.EntityManager, command, ChatMessageType.Local, default);
@@ -221,7 +229,9 @@ internal static class CombatHotbar
         Array.Clear(snapshot, 0, snapshot.Length);
         Revision++;
         itemCooldowns.Clear();
+#if CLASSV1_DEV
         observeBuffsUntil = 0;
         visibleBuffs = null;
+#endif
     }
 }

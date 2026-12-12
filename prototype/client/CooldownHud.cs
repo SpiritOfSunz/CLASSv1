@@ -170,10 +170,14 @@ internal static class CooldownHud
                 {
                     double now = Time.realtimeSinceStartupAsDouble;
                     var countdown = Tiles[slot].Countdown;
+#if CLASSV1_DEV
                     bool first = !countdown.Synchronized;
+#endif
                     if (countdown.Accept(received, now))
                     {
+#if CLASSV1_DEV
                         if (first) ProbeInput.Events.LogInfo($"{skill} HUD synchronized with the server.");
+#endif
                         if (Synchronized()) nextSync = double.PositiveInfinity;
                     }
                 }

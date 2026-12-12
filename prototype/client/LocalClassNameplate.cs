@@ -25,7 +25,9 @@ internal static class LocalClassNameplate
     private static bool rowPositioned;
     private static int rowIndex = -1;
     private static double nextLookup;
+#if CLASSV1_DEV
     private static bool reported;
+#endif
 
     internal static void ObserveHud(SetCharacterHUDSystem system)
     {
@@ -193,11 +195,13 @@ internal static class LocalClassNameplate
         if (label.text != title) label.text = title;
         if ((label.rectTransform.position - point).sqrMagnitude > .000001f) label.rectTransform.position = point;
         if (!label.gameObject.activeSelf) label.gameObject.SetActive(true);
+#if CLASSV1_DEV
         if (!reported)
         {
             reported = true;
             ProbeInput.Events?.LogInfo($"Local class nameplate displayed {title}.");
         }
+#endif
     }
 
     private static void Hide()
@@ -216,6 +220,9 @@ internal static class LocalClassNameplate
         ClearLabel();
         nextPaint = 0;
         gameplayCamera = null; headBone = null; headModel = headOwner = Entity.Null; nextBoneLookup = 0; localRow = null; rowPositioned = false; rowIndex = -1; nextLookup = 0;
-        nativeHud = null; fallbackCanvas = null; reported = false;
+        nativeHud = null; fallbackCanvas = null;
+#if CLASSV1_DEV
+        reported = false;
+#endif
     }
 }
