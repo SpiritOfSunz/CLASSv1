@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly:AssemblyTitle("CLASSv1 Setup")]
 [assembly:AssemblyProduct("CLASSv1")]
 [assembly:AssemblyDescription("Host, join, or run a CLASSv1 dedicated server for V Rising")]
-[assembly:AssemblyVersion("0.17.12.0")]
-[assembly:AssemblyFileVersion("0.17.12.0")]
+[assembly:AssemblyVersion("0.17.14.0")]
+[assembly:AssemblyFileVersion("0.17.14.0")]
 
 namespace ClassSetup
 {
@@ -59,6 +59,7 @@ namespace ClassSetup
         private readonly Label reportHint=new Label();
         private string loadedRoot;
         private Role exportRole;
+        private bool exportDev;
         private readonly ProgressBar bar=new ProgressBar();
         private bool busy;
         private readonly Packages packages;
@@ -71,7 +72,7 @@ namespace ClassSetup
         internal SetupWindow(Packages source)
         {
             packages=source;
-            Text="CLASSv1 Setup 0.17.12"; Font=new Font("Segoe UI",10f); BackColor=Color.White;
+            Text="CLASSv1 Setup 0.17.14"; Font=new Font("Segoe UI",10f); BackColor=Color.White;
             ClientSize=new Size(610,600); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
             StartPosition=FormStartPosition.CenterScreen; AutoScaleMode=AutoScaleMode.Dpi;
             var heading=LabelAt("CLASSv1 for V Rising",24,17,550,35);
@@ -83,8 +84,8 @@ namespace ClassSetup
             Place(retail,26,179,155,26);retail.Text="Retail version";retail.Checked=true;
             Place(dev,297,179,190,26);dev.Text="Dev installer";
             retail.Font=dev.Font=new Font(Font,FontStyle.Bold);
-            LabelAt("Play without CLASSv1 logging.",46,207,245,42).ForeColor=hint.ForeColor;
-            LabelAt("Record CLASSv1 logs and export playtest reports.",317,207,265,42).ForeColor=hint.ForeColor;
+            LabelAt("Basic reports from existing logs. CLASSv1 logging stays off.",46,207,245,42).ForeColor=hint.ForeColor;
+            LabelAt("Add CLASSv1 events and client FPS samples to reports.",317,207,265,42).ForeColor=hint.ForeColor;
             LabelAt("Steam game or dedicated server folder",26,255,550,23);
             Place(folder,26,281,461,30);Place(browse,495,279,89,31);browse.Text="Browse…";
             Place(status,26,321,558,79);status.ForeColor=Color.FromArgb(44,57,74);status.UseMnemonic=false;
@@ -133,7 +134,7 @@ namespace ClassSetup
         {
             if(busy)return;
             uninstall.Enabled=false;install.Text="Install";install.Enabled=false;export.Enabled=false;
-            reportHint.Text="Install Dev to collect diagnostics. Reports stay on this computer until you share them.";
+            reportHint.Text="Select your game or server folder to export a local report.";
             try {
                 string root=InstallEngine.Validate(folder.Text,Selected);
                 var store=new Storage(root,packages);
@@ -146,10 +147,13 @@ namespace ClassSetup
                     else retail.Checked=true;
                 }
                 exportRole=r.RoleName=="Guest"?Role.Guest:Selected;
-                export.Enabled=exists?r.IsDev:dev.Checked;
-                if(export.Enabled) reportHint.Text=exportRole==Role.Server
-                    ?"Save filtered server logs in a ZIP. Review the report before sharing."
-                    :"Save filtered logs, FPS and PC specs in a ZIP. Export after playing, before the next launch.";
+                // Previewing an edition change must not change the installed edition's report.
+                exportDev=exists?r.IsDev:dev.Checked;
+                export.Enabled=true;
+                reportHint.Text=exportRole==Role.Server
+                    ?(exportDev?"Dev report includes server errors, versions and CLASSv1 events.":"Retail report includes server errors and versions from existing logs.")
+                    :(exportDev?"Dev report includes errors, PC specs, CLASSv1 events and FPS. Export before the next launch."
+                               :"Retail report includes errors, versions and PC specs. Export before the next launch. FPS requires Dev.");
                 uninstall.Enabled=exists;install.Enabled=true;
                 if(interrupted)status.Text="An interrupted installation was found. Run setup again to recover it.";
                 else if(exists) {
@@ -174,9 +178,10 @@ namespace ClassSetup
             if(busy)return;
             string directory=folder.Text;
             Role role=exportRole;
+            bool includePlaytest=exportDev;
             using(var dialog=new SaveFileDialog {
                 Title="Save CLASSv1 playtest report", Filter="ZIP archive (*.zip)|*.zip",
-                FileName="CLASSv1-Playtest-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".zip",
+                FileName="CLASSv1-"+(includePlaytest?"Dev":"Retail")+"-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".zip",
                 InitialDirectory=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                 DefaultExt="zip", RestoreDirectory=true
             }) {
@@ -186,7 +191,7 @@ namespace ClassSetup
                 status.Text="Reading the latest playtest logs…";
                 string result;
                 try {
-                    result=await Task.Run(()=>Diagnostics.Export(directory,role,Diagnostics.GameLogs,target));
+                    result=await Task.Run(()=>Diagnostics.Export(directory,role,Diagnostics.GameLogs,target,includePlaytest));
                 } catch(Exception ex) {
                     result="Export failed. "+ex.Message;
                     MessageBox.Show(this,result,"CLASSv1 diagnostics",MessageBoxButtons.OK,MessageBoxIcon.Warning);

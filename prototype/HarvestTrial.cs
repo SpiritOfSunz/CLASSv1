@@ -356,10 +356,12 @@ public static partial class HarvestTrial
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(StatChangeSystem), nameof(StatChangeSystem.OnUpdate))]
-    private static void BeforeHealthChanges(StatChangeSystem __instance)
+    private static void BeforeHealthChanges(StatChangeSystem __instance, out List<CombatInventory.HarvestLink>? __state)
     {
-        if (Active.Count == 0 && !impacts.Any) return;
+        __state = null;
         var world = __instance.World;
+        bool hasBags = CombatInventory.HasRegisteredBags(world);
+        if (Active.Count == 0 && !impacts.Any && !hasBags) return;
         CheckWorld(world);
         var em = __instance.EntityManager;
         var game = world.GetExistingSystemManaged<ServerScriptMapper>().GetServerGameManager();
@@ -380,6 +382,7 @@ public static partial class HarvestTrial
                 var actor = PlayerOwner(em, hit.Source);
                 if (actor == Entity.Null) actor = PlayerOwner(em, hit.StatChangeEntity);
                 if (actor == Entity.Null) continue;
+                if (hasBags) CombatInventory.ReserveForHarvest(em, actor, ref __state);
                 Active.TryGetValue(actor, out var trial);
                 bool node = IsResourceNode(em, hit.Entity);
                 if (node)
@@ -408,6 +411,12 @@ public static partial class HarvestTrial
             }
         }
         finally { events.Dispose(); }
+    }
+
+    [HarmonyFinalizer, HarmonyPatch(typeof(StatChangeSystem), nameof(StatChangeSystem.OnUpdate))]
+    private static void AfterHealthChanges(StatChangeSystem __instance, List<CombatInventory.HarvestLink>? __state)
+    {
+        if (__state != null) CombatInventory.RestoreAfterHarvest(__instance.EntityManager, __state);
     }
 
     private static string Finish(EntityManager em, ServerGameManager game, Entity actor, Trial trial)

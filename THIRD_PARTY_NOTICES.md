@@ -1,6 +1,6 @@
 # CLASSv1 third-party notices and source provenance
 
-SpiritOfSunz releases the original CLASSv1 code in v0.17.12 under AGPL-3.0-only. The license text, source links and build instructions are available in [LICENSE](LICENSE), [NOTICE](NOTICE) and [BUILDING.md](BUILDING.md). Earlier releases retain their original terms.
+SpiritOfSunz releases the original CLASSv1 code starting with v0.17.12 under AGPL-3.0-only. The license text, source links and build instructions are available in [LICENSE](LICENSE), [NOTICE](NOTICE) and [BUILDING.md](BUILDING.md). Earlier releases retain their original terms.
 
 ## Included in CLASSv1 Setup
 

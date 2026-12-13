@@ -13,7 +13,7 @@ using VampireCommandFramework;
 
 namespace ClassV1.Probe;
 
-[BepInPlugin("classv1.weaponprobe", "CLASSv1 weapon probe", "0.17.12")]
+[BepInPlugin("classv1.weaponprobe", "CLASSv1 weapon probe", "0.17.13")]
 [BepInDependency("gg.deca.VampireCommandFramework")]
 [BepInProcess("VRisingServer.exe")]
 public sealed class ClassProbe : BasePlugin

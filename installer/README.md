@@ -1,6 +1,6 @@
 # CLASSv1 Windows installer
 
-Download [CLASSv1-Setup.exe](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.12/CLASSv1-Setup.exe), close V Rising, and select the installation type. Setup detects Steam libraries. Use **Browse** to select a custom location or a SteamCMD dedicated server. First installation needs internet access. Setup downloads the tested dependencies from Thunderstore and verifies their SHA-256 checksums.
+Download [CLASSv1-Setup.exe](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.14/CLASSv1-Setup.exe), close V Rising, and select the installation type. Setup detects Steam libraries. Use **Browse** to select a custom location or a SteamCMD dedicated server. First installation needs internet access. Setup downloads the tested dependencies from Thunderstore and verifies their SHA-256 checksums.
 
 | Installation type | Location | After installation |
 | --- | --- | --- |
@@ -10,8 +10,8 @@ Download [CLASSv1-Setup.exe](https://github.com/SpiritOfSunz/CLASSv1/releases/do
 
 ## Choose an edition
 
-- **Retail version** is the default for a fresh install. CLASSv1 logging, performance sampling and diagnostic commands are compiled out. The installer disables report export for this installation. V Rising, BepInEx and other mods can still write their own logs.
-- **Dev installer** records CLASSv1 playtest data and enables **Export Diagnostics**. A tester who joins your game can use **Join Only** with Dev to capture client performance.
+- **Retail version** is the default for a fresh install. CLASSv1 logging, performance sampling and diagnostic commands are compiled out. **Export Diagnostics** uses the existing game and BepInEx logs.
+- **Dev installer** adds CLASSv1 gameplay events and client performance samples. A tester who joins your game can use **Join Only** with Dev to capture client performance.
 
 Setup remembers the edition for each installation folder. An older installation managed by Setup starts on Dev to match its previous logging behavior. To switch, close the game or dedicated server, select the other edition and click **Switch to Retail** or **Switch to Dev**. Switching preserves settings, keybinds and saves. Existing logs stay on disk.
 
@@ -21,13 +21,17 @@ New players assign **Harvest/Combat Mode**, **Secondary**, and weapon skills und
 
 Open **Options → Action Camera**. **Camera Keybinds** comes first. Click a binding and press the replacement key. Escape cancels and Backspace clears it. Under **Camera Settings**, use **Enable Camera Mod** to turn the camera on or off. **Action Mode Crosshair** offers Off, Original, Dot, Plus, Open Cross, and Ring.
 
-Both client modes include CLASSv1 client 0.17.12, RetroCamera 1.5.4, and Strafe Follow. Its setting is `Enabled` in `BepInEx/config/classv1.strafefollow.cfg`. Both hosting modes include CLASSv1 server 0.17.12 and VampireCommandFramework 0.11.0. Host & Play adds ServerLaunchFix 0.2.0. All three use BepInExPack V Rising 1.733.2. [BepInExPack](https://thunderstore.io/c/v-rising/p/BepInEx/BepInExPack_V_Rising/) · [RetroCamera](https://thunderstore.io/c/v-rising/p/zfolmt/RetroCamera/) · [VampireCommandFramework](https://thunderstore.io/c/v-rising/p/deca/VampireCommandFramework/) · [ServerLaunchFix](https://thunderstore.io/c/v-rising/p/Mythic/ServerLaunchFix/)
+Both client modes include CLASSv1 client 0.17.12, RetroCamera 1.5.4, and Strafe Follow. Its setting is `Enabled` in `BepInEx/config/classv1.strafefollow.cfg`. Both hosting modes include CLASSv1 server 0.17.13 and VampireCommandFramework 0.11.0. Host & Play adds ServerLaunchFix 0.2.0. All three use BepInExPack V Rising 1.733.2. [BepInExPack](https://thunderstore.io/c/v-rising/p/BepInEx/BepInExPack_V_Rising/) · [RetroCamera](https://thunderstore.io/c/v-rising/p/zfolmt/RetroCamera/) · [VampireCommandFramework](https://thunderstore.io/c/v-rising/p/deca/VampireCommandFramework/) · [ServerLaunchFix](https://thunderstore.io/c/v-rising/p/Mythic/ServerLaunchFix/)
 
-## Export a playtest report with Dev
+## Export a report with either edition
 
 After playing, close V Rising and reopen CLASSv1 Setup **before launching the game again**. Check the installation type and game folder, click **Export Diagnostics**, and save the ZIP. Setup only reads the logs and saves the report locally. Review the ZIP before sharing it.
 
-Open `Summary.txt` for the game and plugin versions, available PC and graphics details, log dates, and performance by mode. `FrameTiming.csv` lists the samples in order when available. For a comparison, stay in each mode with the game focused for at least eight seconds. A slow frame can come from anywhere in the game. The HUD and weapon visual timings cover just those parts of CLASSv1.
+Setup 0.17.14 can export reports for earlier installations without reinstalling the mod. The report follows the installed edition. Selecting a different edition without installing it leaves the report unchanged.
+
+Open `Summary.txt` for the game and plugin versions, available PC and graphics details, and log dates. Retail reports exclude CLASSv1 gameplay and timing events, including leftover events from previous Dev sessions.
+
+Dev client reports include performance by mode and `FrameTiming.csv` when samples are available. For a comparison, stay in each mode with the game focused for at least eight seconds. A slow frame can come from anywhere in the game. The HUD and weapon visual timings cover just those parts of CLASSv1.
 
 **Join Only** reads client logs. **Host & Play** also checks the private server logs. **Dedicated Server** reads server logs only. The ZIP includes selected events, error signatures and stack frames from the latest available logs. It excludes save files, configuration files, chat history and raw log files. Large logs are sampled at the beginning and end. The summary marks missing or locked files.
 

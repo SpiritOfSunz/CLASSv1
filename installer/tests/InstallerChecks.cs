@@ -39,11 +39,11 @@ internal static class InstallerChecks
         bool failed=false;try{op();}catch(IOException){failed=true;}catch(UnauthorizedAccessException){failed=true;}
         Check(failed,"Expected a rejected operation");
     }
-    private static string Report(string game, string role, string target)
+    private static string Report(string game, string role, string target, bool dev=true)
     {
         try {
             return (string)T("Diagnostics").GetMethod("Export", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[]{game, Enum.Parse(T("Role"), role), Path.Combine(root,"unity"), target});
+                .Invoke(null, new object[]{game, Enum.Parse(T("Role"), role), Path.Combine(root,"unity"), target, dev});
         } catch(TargetInvocationException ex) { throw ex.InnerException; }
     }
     private static string ReadEntry(ZipArchive zip, string path)
@@ -57,6 +57,7 @@ internal static class InstallerChecks
         var archive=Path.Combine(root,"playtest.zip");
         File.WriteAllText(archive,"existing file");
         ExpectFailure(()=>Report(game,"Guest",archive));
+        ExpectFailure(()=>Report(game,"Guest",archive,false));
         Check(File.ReadAllText(archive)=="existing file","Missing logs must preserve an existing file");
         const string path="BepInEx/LogOutput.log";
         const string timing="[Info   :CLASSv1 extra weapon key] FrameTiming ";
@@ -101,7 +102,32 @@ internal static class InstallerChecks
             Check(ReadEntry(zip,"private-server/LogOutput.log").Contains("ClassMode combat=True"),"Host mod events");
             Check(ReadEntry(zip,"private-server/Player-server.log").Contains("TimeoutException"),"Host runtime events");
         }
+        foreach(string role in new[]{"Host","Guest"}) {
+            Check(Report(game,role,archive,false).Contains("Retail report"),"Retail success message");
+            using(var zip=ZipFile.OpenRead(archive)) {
+                string summary=ReadEntry(zip,"Summary.txt");
+                Check(summary.Contains("CLASSv1 Retail report") && summary.Contains("Example GPU") &&
+                    summary.Contains("0.17.7") && summary.Contains("v1.1.13.0") && !summary.Contains("PERFORMANCE"),
+                    "Basic report has versions and available hardware");
+                Check(ReadEntry(zip,"client/LogOutput.log").Contains("InvalidOperationException"),"Retail error signature");
+                Check(zip.GetEntry("FrameTiming.csv")==null,"No previous Dev timing data in Retail");
+                if(role=="Host")Check(ReadEntry(zip,"private-server/Player-server.log").Contains("TimeoutException"),"Retail host errors");
+                else Check(!zip.Entries.Any(e=>e.FullName.Contains("server")),"Retail guest excludes server");
+                foreach(var entry in zip.Entries) {
+                    string data=ReadEntry(zip,entry.FullName);
+                    Check(!data.Contains("PRIVATE") && !data.Contains("76561111111111111") && !data.Contains("192.168.1.1")
+                        && !data.Contains("ClassMode") && !data.Contains("Sent Javelin") && !data.Contains("fps="),
+                        "Retail excludes personal data and earlier Dev events");
+                }
+            }
+        }
         Write(dedicated,path,"[Info   :   BepInEx] Loading [CLASSv1 weapon probe 0.17.10]\n");
+        Report(dedicated,"Server",archive,false);
+        using(var zip=ZipFile.OpenRead(archive)) {
+            Check(ReadEntry(zip,"dedicated-server/LogOutput.log").Contains("0.17.10") &&
+                !ReadEntry(zip,"Summary.txt").Contains("Example CPU"),"Retail dedicated server only");
+        }
+        Console.WriteLine("PASS Retail exports for host, guest and dedicated server, filtered errors, no stale Dev telemetry.");
         Report(dedicated,"Server",archive);
         using(var zip=ZipFile.OpenRead(archive)) {
             Check(ReadEntry(zip,"dedicated-server/LogOutput.log").Contains("0.17.10") &&
@@ -136,8 +162,11 @@ internal static class InstallerChecks
             controls.OfType<ComboBox>().Single().SelectedIndex=(int)Enum.Parse(T("Role"),role);
             controls.OfType<TextBox>().Single().Text=game;
             Check(controls.OfType<RadioButton>().Single(b=>b.Checked).Text==(dev?"Dev installer":"Retail version"),"Remember edition");
-            Check(controls.OfType<Button>().Single(b=>b.Text.StartsWith("Export Diagnostics")).Enabled==dev,"Export tracks installed edition");
+            var export=controls.OfType<Button>().Single(b=>b.Text.StartsWith("Export Diagnostics"));
+            var report=controls.OfType<Label>().Single(l=>l.Text.StartsWith(dev?"Dev report":"Retail report"));
+            Check(export.Enabled,"Both installed editions allow export");
             controls.OfType<RadioButton>().Single(b=>!b.Checked).Checked=true;
+            Check(export.Enabled && report.Text.StartsWith(dev?"Dev report":"Retail report"),"Preview keeps installed report");
             Check(controls.OfType<Button>().Any(b=>b.Text==(dev?"Switch to Retail":"Switch to Dev")),"Edition switch");
         }
     }
@@ -220,6 +249,7 @@ internal static class InstallerChecks
             controls.OfType<TextBox>().Single().Text=fresh;
             Check(controls.OfType<Button>().Any(b=>b.Text=="Install"&&b.Enabled),"Install button");
             Check(controls.OfType<RadioButton>().Single(b=>b.Checked).Text=="Retail version","Fresh default");
+            Check(controls.OfType<Button>().Any(b=>b.Text.StartsWith("Export Diagnostics")&&b.Enabled),"Export on a manual Retail installation");
             controls.OfType<RadioButton>().Single(b=>b.Text=="Dev installer").Checked=true;
             Check(controls.OfType<Button>().Any(b=>b.Text.StartsWith("Export Diagnostics")&&b.Enabled),"Export on a manual Dev installation");
         }

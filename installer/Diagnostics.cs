@@ -44,6 +44,9 @@ namespace ClassSetup
 
     internal sealed class Diagnostics
     {
+        private readonly bool includePlaytest;
+        private Diagnostics(bool includePlaytest) { this.includePlaytest = includePlaytest; }
+
         internal static string GameLogs {
             get {
                 return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -91,12 +94,12 @@ namespace ClassSetup
             @"Action Camera integration unavailable|because of process filters|Initializing NewsPanel|NewsEntries|SetConsoleReady|CharacterInfoPanel|Attempting to localize keys|signatures have been exhausted)\b",
             RegexOptions.IgnoreCase);
 
-        internal static string Export(string directory, Role role, string logs, string target)
+        internal static string Export(string directory, Role role, string logs, string target, bool includePlaytest)
         {
             string root = InstallEngine.Validate(directory, role);
             if (!Packages.IgnoreCase.Equals(Path.GetExtension(target), ".zip"))
                 throw new IOException("Choose a file ending in .zip.");
-            var report = new Diagnostics();
+            var report = new Diagnostics(includePlaytest);
             using (var data = new MemoryStream()) {
                 using (var zip = new ZipArchive(data, ZipArchiveMode.Create, true)) {
                     if (role != Role.Server) {
@@ -118,7 +121,8 @@ namespace ClassSetup
                 }
                 SafeFiles.Write(Path.GetFullPath(target), data.ToArray());
             }
-            string detail = role == Role.Server ? "Dedicated server report." :
+            string detail = !includePlaytest ? "Retail report from existing logs." :
+                role == Role.Server ? "Dedicated server report." :
                 report.samples == 0 ? "No complete FPS samples found." : report.samples + " FPS samples.";
             return "Saved to " + target + "\r\n" + detail + " Review the ZIP before sharing it.";
         }
@@ -221,14 +225,15 @@ namespace ClassSetup
                 }
             }
             bool mod = source == "CLASSv1 extra weapon key" || source == "CLASSv1 weapon probe";
-            if (client && mod && message.StartsWith("FrameTiming ", StringComparison.Ordinal)) {
+            // A previous Dev session can leave log files behind after switching to Retail.
+            if (includePlaytest && client && mod && message.StartsWith("FrameTiming ", StringComparison.Ordinal)) {
                 string row = PlaytestTiming.Record(message, harvest, combat, samples + 1);
                 if (row == null) return null;
                 csv.AppendLine(row);
                 samples++;
                 return "Sample " + samples + " - " + message;
             }
-            if (mod && level == "Info") {
+            if (includePlaytest && mod && level == "Info") {
                 if (HudSync.IsMatch(message)) return message;
                 if (message.StartsWith("Extra key ") && message.Contains(" ignored by "))
                     return "Extra key ignored by UI " + EventField.Match(message).Value;
@@ -257,7 +262,8 @@ namespace ClassSetup
         private string Summary(string root, Role role)
         {
             var text = new StringBuilder();
-            text.AppendLine("CLASSv1 playtest report");
+            text.AppendLine(includePlaytest ? "CLASSv1 Dev report" : "CLASSv1 Retail report");
+            if (!includePlaytest) text.AppendLine("Existing game and loader logs only. Retail does not record CLASSv1 gameplay events or FPS.");
             text.AppendLine("Created " + DateTime.UtcNow.ToString("u"));
             text.AppendLine("Setup " + typeof(Diagnostics).Assembly.GetName().Version.ToString(3) + " | " +
                 new[] {"Host & Play", "Join Only", "Dedicated Server"}[(int)role]);
@@ -269,12 +275,14 @@ namespace ClassSetup
             } catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             text.AppendLine("Seen loading in logs - " + (plugins.Count == 0 ? "none identified" : string.Join(", ", plugins)));
-            if (role != Role.Server) {
+            if (role != Role.Server && includePlaytest) {
                 text.AppendLine("\r\nPERFORMANCE");
                 text.AppendLine(harvest.Describe("Harvest"));
                 text.AppendLine(combat.Describe("Combat"));
                 text.AppendLine("Each sample covers roughly eight seconds of focused play in one mode.");
                 text.AppendLine("Frame intervals include the entire game. The two CPU timers measure only the indicated mod work.");
+            }
+            if (role != Role.Server) {
                 text.AppendLine("\r\nCLIENT SYSTEM AND SETTINGS");
                 if (system.Count == 0) text.AppendLine("No client hardware details available.");
                 foreach (var pair in system) {

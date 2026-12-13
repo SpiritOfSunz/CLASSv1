@@ -88,6 +88,41 @@ public static partial class CombatInventory
         Restrict(em, storage, ExternalInventory);
     }
 
+    // Resource hits use a separate native payout path that bypasses the add-item
+    // hook below. Omit only the attacker's Combat link while that update runs.
+    // The real storage, its stacks and every other bag stay intact.
+    internal readonly record struct HarvestLink(Entity Actor, int Index, InventoryInstanceElement Link);
+
+    internal static bool HasRegisteredBags(World world) => stores.Count != 0 && activeWorld == world.Pointer;
+
+    internal static void ReserveForHarvest(EntityManager em, Entity actor, ref List<HarvestLink>? reserved)
+    {
+        if (!stores.TryGetValue(actor, out var storage) || !em.HasBuffer<InventoryInstanceElement>(actor)) return;
+        var links = em.GetBuffer<InventoryInstanceElement>(actor);
+        for (int i = 1; i < links.Length; i++)
+        {
+            var link = links[i];
+            if (link.ExternalInventoryEntity._Entity != storage || link.RestrictedType != ExternalInventory) continue;
+            (reserved ??= new()).Add(new HarvestLink(actor, i, link));
+            links.RemoveAt(i);
+            return;
+        }
+    }
+
+    internal static void RestoreAfterHarvest(EntityManager em, List<HarvestLink> reserved)
+    {
+        foreach (var entry in reserved)
+        {
+            var storage = entry.Link.ExternalInventoryEntity._Entity;
+            if (!em.HasBuffer<InventoryInstanceElement>(entry.Actor) || !Owned(em, storage, entry.Actor)) continue;
+            var links = em.GetBuffer<InventoryInstanceElement>(entry.Actor);
+            bool linked = false;
+            for (int i = 0; i < links.Length; i++)
+                if (links[i].ExternalInventoryEntity._Entity == storage) { linked = true; break; }
+            if (!linked) links.Insert(Math.Min(entry.Index, links.Length), entry.Link);
+        }
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(InventoryUtilitiesServer), nameof(InventoryUtilitiesServer.Internal_TryAddItemInInventory))]
     private static bool SkipAutomaticDeposit(AddItemSettings addItemSettings, Entity inventoryEntity, int itemAmount, ref AddItemResponse __result)
     {

@@ -2,11 +2,13 @@
 
 Turn your equipped weapon into one of 14 classes. Gather with any weapon in Harvest Mode, then switch to Combat Mode to lock in your class. Each class combines three weapon families and unlocks abilities as the equipped weapon progresses.
 
-**[Download the published v0.17.12 installer](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.12/CLASSv1-Setup.exe)** · [v0.17.12 release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.12) · [Installation and uninstall guide](installer/README.md)
+**[Download CLASSv1 Setup v0.17.14](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.14/CLASSv1-Setup.exe)** · [Release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.14) · [Installation and uninstall guide](installer/README.md)
 
-One Windows installer offers two editions for every role. **Retail version** is the default for fresh installs and omits CLASSv1 logging and diagnostics. **Dev installer** enables performance logging and local report export. Earlier installations managed by Setup start on Dev. Reopen Setup to switch editions without losing keybinds or saves.
+**Hosts and dedicated servers** should update to server 0.17.13 to keep harvested materials out of the Combat bar. Full backpacks leave the excess on the ground. Existing Combat stacks stay in place. Right-click a stack in the inventory window to return it to the backpack. Players already using the 0.17.12 client can keep it.
 
-For a playtest, select Dev before playing. Close the game and click **Export Diagnostics** in Setup before the next launch. Review the ZIP before sharing it privately. Setup sends nothing automatically. [Report contents and instructions](installer/README.md#export-a-playtest-report-with-dev)
+One Windows installer offers two editions for every role. **Retail version** is the default for fresh installs and exports a basic report from existing logs with CLASSv1 logging off. **Dev installer** adds performance logging and gameplay events. Earlier installations managed by Setup start on Dev. Reopen Setup to switch editions without losing keybinds or saves.
+
+For FPS measurements, install Dev before playing. Close the game and click **Export Diagnostics** in Setup before the next launch. Review the ZIP before sharing it privately. Setup sends nothing automatically. [Report contents and instructions](installer/README.md#export-a-report-with-either-edition)
 
 ## Play with friends
 
@@ -55,9 +57,9 @@ Weapon Skills 3 and 4 come from the secondary weapon. Weapon Skills 5 and 6 come
 
 ## Playtest status
 
-Version 0.17.12 is a Windows prerelease. The server requires administrator privileges for equipment grants and Dev prototype commands. Players can use class abilities, inventory and HUD controls with ordinary permissions. The Windows installer is unsigned.
+Version 0.17.14 is a Windows prerelease. The server requires administrator privileges for equipment grants and Dev prototype commands. Players can use class abilities, inventory and HUD controls with ordinary permissions. The Windows installer is unsigned.
 
-Automated checks cover both editions and all three installer roles. Earlier versions were tested with a local private world and with a separate Join Only client connecting to a dedicated server over Steam IPv4 on the same PC. An internet invite between two different PCs remains a playtest. Report issues with the install role, class, weapon tier, and what happened. [Issue tracker](https://github.com/SpiritOfSunz/CLASSv1/issues)
+Automated checks cover both editions and all three installer roles. The harvest fix was tested on an isolated server with two simulated players and in a follow-up private game. A live two-player retest of this fix is still pending. Report issues with the install role, class, weapon tier, and what happened. [Issue tracker](https://github.com/SpiritOfSunz/CLASSv1/issues)
 
 ## Development and credits
 
