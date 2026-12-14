@@ -1,12 +1,25 @@
 # CLASSv1 Windows installer
 
-Download [CLASSv1-Setup.exe](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.14/CLASSv1-Setup.exe), close V Rising, and select the installation type. Setup detects Steam libraries. Use **Browse** to select a custom location or a SteamCMD dedicated server. First installation needs internet access. Setup downloads the tested dependencies from Thunderstore and verifies their SHA-256 checksums.
+Download [CLASSv1-Setup.exe](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.15/CLASSv1-Setup.exe), close V Rising, and select the installation type. Setup detects Steam libraries. Use **Browse** to select a custom location or a SteamCMD dedicated server. First installation needs internet access. Setup downloads the tested dependencies from Thunderstore and verifies their SHA-256 checksums.
 
 | Installation type | Location | After installation |
 | --- | --- | --- |
 | **Host & Play** | Folder containing `VRising.exe` | Click **Play** in Steam. Choose **Private Game** or **Load Game**. Leave **LAN Server** unchecked for internet invites. This installation can also join other worlds. |
 | **Join Only** | Folder containing `VRising.exe` | Click **Play** in Steam, then accept an invite or join the host. |
 | **Dedicated Server** | Folder containing `VRisingServer.exe` | Start the Windows dedicated server as usual. A rental provider must support Windows executable access to run this installer on its server. |
+
+## Update Setup
+
+If you have Setup 0.17.14 or earlier, [download the new EXE once](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.15/CLASSv1-Setup.exe). Keep it in a writable folder. You can rename it. The `.sig` file on GitHub is for Setup to read automatically.
+
+1. Open Setup. **Installer updates** shows your running installer version and date. On each launch, Setup asks GitHub for release information in the background. Click **Check for Updates** to refresh it. This request contains no game logs, install paths or player details.
+2. Leave **Include prereleases** checked for playtest builds. Clear it for stable builds only. Setup remembers that preference for your Windows user. **View patch notes** opens the release on GitHub.
+3. If a newer version is available, click **Update Installer** and confirm. Setup downloads the EXE and signature, verifies both the file and version, then replaces itself and reopens with your folder, role and edition selected. Your installed plugins, saves and keybinds stay unchanged.
+4. To update the actual mod when needed, close V Rising or the dedicated server and choose **Update / Repair** with the existing installation type and edition.
+
+If GitHub is unreachable, Setup still opens. You can export reports and uninstall offline. Installation may need to download dependencies. If the update is blocked, close extra copies of Setup and try a writable local folder. If the replacement cannot start, Setup attempts to restore the previous copy. If Windows also blocks restoration, keep the backup indicated by Setup and get a fresh copy from the [official releases](https://github.com/SpiritOfSunz/CLASSv1/releases).
+
+The Windows EXE has no Authenticode certificate. Windows may show a warning on first download. For subsequent in-app updates, Setup verifies a detached RSA signature over the installer using a public key built into your current copy.
 
 ## Choose an edition
 
@@ -75,7 +88,7 @@ The four named skill shortcuts use the same class, unlock, cast-state and cooldo
 
 Close the game or dedicated server and reopen the installer. Select the same folder. Choose **Update / Repair**, select a different role and choose **Change installation**, or choose **Uninstall**. Uninstall works offline. Setup preserves saves, player keybinds, manually installed files and externally modified settings. It keeps shared dependencies when other plugins are present. BepInEx can leave generated caches. Verified download archives can be reused from `%LOCALAPPDATA%/CLASSv1/Packages`.
 
-This build is unsigned. It uses the .NET Framework supplied with modern Windows. The user installing the mod needs write access to the selected Steam library.
+Setup uses the .NET Framework supplied with modern Windows. The user installing the mod needs write access to the selected Steam library.
 
 ## Building and testing
 

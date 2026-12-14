@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly:AssemblyTitle("CLASSv1 Setup")]
 [assembly:AssemblyProduct("CLASSv1")]
 [assembly:AssemblyDescription("Host, join, or run a CLASSv1 dedicated server for V Rising")]
-[assembly:AssemblyVersion("0.17.14.0")]
-[assembly:AssemblyFileVersion("0.17.14.0")]
+[assembly:AssemblyVersion("0.17.15.0")]
+[assembly:AssemblyFileVersion("0.17.15.0")]
 
 namespace ClassSetup
 {
@@ -48,7 +48,7 @@ namespace ClassSetup
         }
     }
 
-    internal sealed class SetupWindow : Form
+    internal sealed partial class SetupWindow : Form
     {
         private readonly ComboBox roleBox=new ComboBox();
         private readonly TextBox folder=new TextBox();
@@ -72,8 +72,9 @@ namespace ClassSetup
         internal SetupWindow(Packages source)
         {
             packages=source;
-            Text="CLASSv1 Setup 0.17.14"; Font=new Font("Segoe UI",10f); BackColor=Color.White;
-            ClientSize=new Size(610,600); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
+            Text="CLASSv1 Setup "+UpdateFeed.Current; Font=new Font("Segoe UI",10f); BackColor=Color.White;
+            ClientSize=new Size(610,689); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
+            AutoScroll=true;
             StartPosition=FormStartPosition.CenterScreen; AutoScaleMode=AutoScaleMode.Dpi;
             var heading=LabelAt("CLASSv1 for V Rising",24,17,550,35);
             heading.Font=new Font("Segoe UI",19f,FontStyle.Bold);
@@ -88,15 +89,16 @@ namespace ClassSetup
             LabelAt("Add CLASSv1 events and client FPS samples to reports.",317,207,265,42).ForeColor=hint.ForeColor;
             LabelAt("Steam game or dedicated server folder",26,255,550,23);
             Place(folder,26,281,461,30);Place(browse,495,279,89,31);browse.Text="Browse…";
-            Place(status,26,321,558,79);status.ForeColor=Color.FromArgb(44,57,74);status.UseMnemonic=false;
-            Place(bar,26,405,558,8);bar.Visible=false;bar.Style=ProgressBarStyle.Marquee;
-            LabelAt("",26,425,558,1).BackColor=Color.FromArgb(210,218,226);
-            LabelAt("Playtest report",26,436,350,24).Font=new Font(Font,FontStyle.Bold);
-            Place(reportHint,26,461,372,60);reportHint.ForeColor=hint.ForeColor;
-            Place(export,411,453,173,38);export.Text="Export Diagnostics…";
-            Place(credits,23,531,151,36);credits.Text="License and credits";credits.FlatStyle=FlatStyle.Flat;credits.FlatAppearance.BorderSize=0;
-            Place(uninstall,292,531,110,36);uninstall.Text="Uninstall";
-            Place(install,411,530,173,38);install.Text="Install";install.FlatStyle=FlatStyle.Flat;
+            Place(status,26,320,558,48);status.ForeColor=Color.FromArgb(44,57,74);status.UseMnemonic=false;status.AutoEllipsis=true;
+            Place(bar,26,371,558,8);bar.Visible=false;bar.Style=ProgressBarStyle.Marquee;
+            LabelAt("",26,387,558,1).BackColor=Color.FromArgb(210,218,226);
+            LabelAt("Playtest report",26,397,350,24).Font=new Font(Font,FontStyle.Bold);
+            Place(reportHint,26,423,372,60);reportHint.ForeColor=hint.ForeColor;
+            Place(export,411,414,173,38);export.Text="Export Diagnostics…";
+            AddUpdates();
+            Place(credits,23,627,151,36);credits.Text="License and credits";credits.FlatStyle=FlatStyle.Flat;credits.FlatAppearance.BorderSize=0;
+            Place(uninstall,292,627,110,36);uninstall.Text="Uninstall";
+            Place(install,411,626,173,38);install.Text="Install";install.FlatStyle=FlatStyle.Flat;
             install.BackColor=Color.FromArgb(33,78,107);install.ForeColor=Color.White;
             install.FlatAppearance.BorderSize=0;AcceptButton=install;
             roleBox.SelectedIndexChanged+=(s,e)=>{
@@ -172,6 +174,7 @@ namespace ClassSetup
             bar.Visible=busy;
             if(busy) install.Enabled=uninstall.Enabled=export.Enabled=false;
             else RefreshState();
+            UpdateButtons();
         }
         private async Task ExportDiagnostics()
         {

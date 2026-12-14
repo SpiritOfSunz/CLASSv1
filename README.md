@@ -2,7 +2,9 @@
 
 Turn your equipped weapon into one of 14 classes. Gather with any weapon in Harvest Mode, then switch to Combat Mode to lock in your class. Each class combines three weapon families and unlocks abilities as the equipped weapon progresses.
 
-**[Download CLASSv1 Setup v0.17.14](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.14/CLASSv1-Setup.exe)** · [Release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.14) · [Installation and uninstall guide](installer/README.md)
+**[Download CLASSv1 Setup v0.17.15](https://github.com/SpiritOfSunz/CLASSv1/releases/download/v0.17.15/CLASSv1-Setup.exe)** · [Release notes](https://github.com/SpiritOfSunz/CLASSv1/releases/tag/v0.17.15) · [Installation and uninstall guide](installer/README.md)
+
+**New in Setup 0.17.15** — Download the EXE once. Future installers can check GitHub, show the release date and patch notes, and [update themselves in place](installer/README.md#update-setup) after you confirm. Setup downloads the signature file automatically. The game plugins are unchanged from Setup 0.17.14.
 
 **Hosts and dedicated servers** should update to server 0.17.13 to keep harvested materials out of the Combat bar. Full backpacks leave the excess on the ground. Existing Combat stacks stay in place. Right-click a stack in the inventory window to return it to the backpack. Players already using the 0.17.12 client can keep it.
 
@@ -57,7 +59,7 @@ Weapon Skills 3 and 4 come from the secondary weapon. Weapon Skills 5 and 6 come
 
 ## Playtest status
 
-Version 0.17.14 is a Windows prerelease. The server requires administrator privileges for equipment grants and Dev prototype commands. Players can use class abilities, inventory and HUD controls with ordinary permissions. The Windows installer is unsigned.
+Version 0.17.15 is a Windows prerelease. The server requires administrator privileges for equipment grants and Dev prototype commands. Players can use class abilities, inventory and HUD controls with ordinary permissions. Setup checks a signed update before replacing itself. The initial EXE has no Windows Authenticode certificate.
 
 Automated checks cover both editions and all three installer roles. The harvest fix was tested on an isolated server with two simulated players and in a follow-up private game. A live two-player retest of this fix is still pending. Report issues with the install role, class, weapon tier, and what happened. [Issue tracker](https://github.com/SpiritOfSunz/CLASSv1/issues)
 

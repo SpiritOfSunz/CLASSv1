@@ -243,6 +243,12 @@ internal static class InstallerChecks
             Check(modes.Items.Count==3 && modes.Items[0].ToString()=="Host & Play","role picker");
             modes.SelectedIndex=0;
             var explanation=controls.OfType<Label>().Single(l=>l.Text.Contains("first private launch"));
+            Check(controls.OfType<Button>().Any(b=>b.Text=="Check for Updates" && b.Enabled)
+                && controls.OfType<Button>().Any(b=>b.Text=="Update Installer" && !b.Enabled)
+                && controls.OfType<CheckBox>().Any(c=>c.Text=="Include prereleases")
+                && controls.OfType<LinkLabel>().Any(l=>l.Text=="View patch notes")
+                && controls.OfType<Label>().Any(l=>l.Text.StartsWith(assembly.GetName().Version.ToString(3))),
+                "Installer controls are separate from mod maintenance");
             Check(explanation.Text.Contains("automatically") && explanation.Text.Contains("normally faster"),"host setup explanation");
             modes.SelectedIndex=1;
             Check(!explanation.Text.Contains("first private launch"),"guest role does not show server preparation");

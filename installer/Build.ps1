@@ -49,10 +49,10 @@ $resources = foreach ($edition in 'Retail','Release') {
     }
 }
 $exe = Join-Path $out 'CLASSv1-Setup.exe'
-$refs = 'System','System.Core','System.Drawing','System.Windows.Forms','System.IO.Compression','System.IO.Compression.FileSystem','System.Web.Extensions','System.Net.Http' | ForEach-Object { '/r:'+(Join-Path $fw ($_+'.dll')) }
+$refs = 'System','System.Core','System.Drawing','System.Windows.Forms','System.IO.Compression','System.IO.Compression.FileSystem','System.Web.Extensions','System.Net.Http','System.Runtime.Serialization' | ForEach-Object { '/r:'+(Join-Path $fw ($_+'.dll')) }
 $files = Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter '*.cs' | Select-Object -ExpandProperty FullName
 & $compiler /nologo /target:winexe /platform:x64 /optimize+ "/win32manifest:$PSScriptRoot/Setup.manifest" "/out:$exe" @refs @resources `
-    "/resource:$catalogPath,catalog" "/resource:$PSScriptRoot/Dependencies.tsv,dependencies" `
+    "/resource:$catalogPath,catalog" "/resource:$PSScriptRoot/Dependencies.tsv,dependencies" "/resource:$PSScriptRoot/UpdatePublicKey.txt,update-key" `
     "/resource:$root/prototype/CREDITS.md,credits" "/resource:$root/LICENSE,license" "/resource:$root/NOTICE,notice" `
     "/resource:$root/THIRD_PARTY_NOTICES.md,third-party" "/resource:$root/prototype/client/Crosshairs/Kenney-LICENSE.txt,kenney" @files
 if ($LASTEXITCODE) { throw 'Installer compilation failed.' }

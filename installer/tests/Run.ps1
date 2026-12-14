@@ -15,3 +15,4 @@ $fw = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 if ($LASTEXITCODE) { throw 'Installer test runner failed to build.' }
 & "$run/Checks.exe" "$root/outputs/multiplayer/CLASSv1-Setup.exe" $cache "$run/targets"
 if ($LASTEXITCODE) { throw 'Installer checks failed.' }
+& (Join-Path $PSScriptRoot 'UpdateChecks.ps1')
